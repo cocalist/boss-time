@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="ko" data-variant="1" data-theme="dark" data-fontsize="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS TIME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     CORE TOKENS & 5 DARK MODE VARIANTS + SPREADSHEET THEME
+     ========================================================= */
+  :root {
+    --font-main: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --fs-base: 13.5px;
+    --fs-sm: 12px;
+    --fs-xs: 11px;
+    --fs-lg: 15px;
+
+    /* Lineage 2M Official Grade Colors */
+    --grade-mythic: #EAB308;
+    --grade-legend: #A855F7;
+    --grade-heroic: #EF4444;
+    --grade-rare:   #3B82F6;
+
+    /* Urgency */
+    --warn-5m: #F59E0B;
+    --warn-1m: #F43F5E;
+    --ok-green: #22C55E;
+
+    /* Transitions */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-fontsize="sm"] { --fs-base: 12px; --fs-sm: 11px; --fs-xs: 10px; --fs-lg: 13.5px; }
+  html[data-fontsize="md"] { --fs-base: 13.5px; --fs-sm: 12px; --fs-xs: 11px; --fs-lg: 15px; }
+  html[data-fontsize="lg"] { --fs-base: 15px; --fs-sm: 13px; --fs-xs: 12px; --fs-lg: 16.5px; }
+
+  /* 1안: 옵시디언 (Obsidian Minimal) */
+  html[data-theme="dark"][data-variant="1"] {
+    --bg: #0D0F12;
+    --bg-header: #111419;
+    --bg-subbar: #0F1217;
+    --bg-card: #15181F;
+    --bg-card-alt: #15181F;
+    --bg-card-hover: #1A1E27;
+    --bg-drawer: #12151B;
+    --bg-input: #0D1015;
+    --bg-btn: #1E232E;
+    --bg-btn-hover: #272E3C;
+    --border: #232834;
+    --border-hover: #333C4D;
+    --divider: transparent;
+    --text: #ECEFF4;
+    --text-sub: #9AA4B2;
+    --text-muted: #667085;
+    --accent: #5B8DEF;
+    --accent-soft: rgba(91, 141, 239, 0.14);
+    --accent-text: #FFFFFF;
+    --btn-cut-bg: rgba(91, 141, 239, 0.16);
+    --btn-cut-border: rgba(91, 141, 239, 0.38);
+    --btn-cut-text: #8EB4FF;
+    --btn-miss-bg: rgba(148, 163, 184, 0.10);
+    --btn-miss-border: rgba(148, 163, 184, 0.24);
+    --btn-miss-text: #CBD5E1;
+    --radius-card: 6px;
+    --radius-btn: 5px;
+    --card-py: 9px;
+    --card-px: 14px;
+    --card-gap: 6px;
+    --card-shadow: none;
+    --grade-bar-w: 3px;
+    --modal-bg: rgba(20, 24, 32, 0.78);
+    --modal-border: rgba(255, 255, 255, 0.11);
+    --overlay-bg: rgba(17, 20, 26, 0.90);
+    --scroll-thumb: rgba(148, 163, 184, 0.32);
+  }
+
+  /* 2안: 골드라인 (Lineage Dark Gold) */
+  html[data-theme="dark"][data-variant="2"] {
+    --bg: #0E0D0C;
+    --bg-header: #141210;
+    --bg-subbar: #11100E;
+    --bg-card: #181614;
+    --bg-card-alt: #181614;
+    --bg-card-hover: #1F1C19;
+    --bg-drawer: #13110F;
+    --bg-input: #0E0D0B;
+    --bg-btn: #221F1B;
+    --bg-btn-hover: #2C2721;
+    --border: #2B2620;
+    --border-hover: rgba(200, 162, 83, 0.45);
+    --divider: transparent;
+    --text: #F2EDE4;
+    --text-sub: #A89F91;
+    --text-muted: #70685D;
+    --accent: #C8A253;
+    --accent-soft: rgba(200, 162, 83, 0.14);
+    --accent-text: #141210;
+    --btn-cut-bg: rgba(200, 162, 83, 0.15);
+    --btn-cut-border: rgba(200, 162, 83, 0.42);
+    --btn-cut-text: #DFC07A;
+    --btn-miss-bg: rgba(168, 159, 145, 0.08);
+    --btn-miss-border: rgba(168, 159, 145, 0.24);
+    --btn-miss-text: #C5BCB0;
+    --radius-card: 4px;
+    --radius-btn: 3px;
+    --card-py: 9px;
+    --card-px: 14px;
+    --card-gap: 6px;
+    --card-shadow: inset 0 1px 0 rgba(255, 236, 194, 0.04);
+    --grade-bar-w: 2px;
+    --modal-bg: rgba(23, 20, 17, 0.82);
+    --modal-border: rgba(200, 162, 83, 0.26);
+    --overlay-bg: rgba(20, 18, 15, 0.92);
+    --scroll-thumb: rgba(200, 162, 83, 0.34);
+  }
+
+  /* 3안: 택티컬 (Tactical HUD Grid) */
+  html[data-theme="dark"][data-variant="3"] {
+    --bg: #080B10;
+    --bg-header: #0C1118;
+    --bg-subbar: #0A0E14;
+    --bg-card: #10161F;
+    --bg-card-alt: #10161F;
+    --bg-card-hover: #141D29;
+    --bg-drawer: #0C121A;
+    --bg-input: #080C12;
+    --bg-btn: #16202C;
+    --bg-btn-hover: #1D2B3B;
+    --border: #1D2A3A;
+    --border-hover: rgba(45, 212, 191, 0.42);
+    --divider: rgba(45, 212, 191, 0.10);
+    --text: #E6F1F8;
+    --text-sub: #8CA2B8;
+    --text-muted: #55697D;
+    --accent: #2DD4BF;
+    --accent-soft: rgba(45, 212, 191, 0.13);
+    --accent-text: #061316;
+    --btn-cut-bg: rgba(45, 212, 191, 0.12);
+    --btn-cut-border: rgba(45, 212, 191, 0.45);
+    --btn-cut-text: #5EEAD4;
+    --btn-miss-bg: transparent;
+    --btn-miss-border: #2D3F54;
+    --btn-miss-text: #94ADC4;
+    --radius-card: 2px;
+    --radius-btn: 2px;
+    --card-py: 8px;
+    --card-px: 12px;
+    --card-gap: 4px;
+    --card-shadow: none;
+    --grade-bar-w: 3px;
+    --modal-bg: rgba(12, 18, 26, 0.80);
+    --modal-border: rgba(45, 212, 191, 0.28);
+    --overlay-bg: rgba(11, 16, 23, 0.92);
+    --scroll-thumb: rgba(45, 212, 191, 0.34);
+  }
+
+  /* 4안: 슬레이트 (Soft Slate Elevated) */
+  html[data-theme="dark"][data-variant="4"] {
+    --bg: #131722;
+    --bg-header: #181D2B;
+    --bg-subbar: #151A26;
+    --bg-card: #1C2232;
+    --bg-card-alt: #1C2232;
+    --bg-card-hover: #22293C;
+    --bg-drawer: #171D2B;
+    --bg-input: #131824;
+    --bg-btn: #252D42;
+    --bg-btn-hover: #2F3952;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-hover: rgba(129, 140, 248, 0.35);
+    --divider: transparent;
+    --text: #F1F5F9;
+    --text-sub: #A3B1C6;
+    --text-muted: #6C7A93;
+    --accent: #818CF8;
+    --accent-soft: rgba(129, 140, 248, 0.15);
+    --accent-text: #FFFFFF;
+    --btn-cut-bg: rgba(129, 140, 248, 0.18);
+    --btn-cut-border: rgba(129, 140, 248, 0.36);
+    --btn-cut-text: #C7D2FE;
+    --btn-miss-bg: rgba(148, 163, 184, 0.12);
+    --btn-miss-border: rgba(148, 163, 184, 0.22);
+    --btn-miss-text: #CBD5E1;
+    --radius-card: 10px;
+    --radius-btn: 7px;
+    --card-py: 10px;
+    --card-px: 16px;
+    --card-gap: 8px;
+    --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    --grade-bar-w: 4px;
+    --modal-bg: rgba(28, 34, 50, 0.74);
+    --modal-border: rgba(255, 255, 255, 0.14);
+    --overlay-bg: rgba(24, 29, 43, 0.88);
+    --scroll-thumb: rgba(129, 140, 248, 0.34);
+  }
+
+  /* 5안: 컴팩트 (Dense Pro OLED) */
+  html[data-theme="dark"][data-variant="5"] {
+    --bg: #08080A;
+    --bg-header: #0E0E11;
+    --bg-subbar: #0B0B0D;
+    --bg-card: #121215;
+    --bg-card-alt: #16161A;
+    --bg-card-hover: #1C1C22;
+    --bg-drawer: #0E0E11;
+    --bg-input: #08080A;
+    --bg-btn: #1F1F25;
+    --bg-btn-hover: #2B2B33;
+    --border: #222228;
+    --border-hover: #3F3F4A;
+    --divider: #1E1E24;
+    --text: #FAFAFA;
+    --text-sub: #A1A1AA;
+    --text-muted: #71717A;
+    --accent: #E4E4E7;
+    --accent-soft: rgba(255, 255, 255, 0.10);
+    --accent-text: #09090B;
+    --btn-cut-bg: #E4E4E7;
+    --btn-cut-border: #E4E4E7;
+    --btn-cut-text: #09090B;
+    --btn-miss-bg: #1B1B20;
+    --btn-miss-border: #32323B;
+    --btn-miss-text: #D4D4D8;
+    --radius-card: 4px;
+    --radius-btn: 3px;
+    --card-py: 6px;
+    --card-px: 12px;
+    --card-gap: 3px;
+    --card-shadow: none;
+    --grade-bar-w: 3px;
+    --modal-bg: rgba(16, 16, 20, 0.86);
+    --modal-border: rgba(255, 255, 255, 0.14);
+    --overlay-bg: rgba(14, 14, 17, 0.94);
+    --scroll-thumb: rgba(228, 228, 231, 0.28);
+  }
+
+  /* 스프레드시트 / 엑셀 테마 (환경설정에서 전환 가능) */
+  html[data-theme="spreadsheet"] {
+    --bg: #F3F4F6;
+    --bg-header: #1D6F42;
+    --bg-subbar: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card-alt: #F9FAFB;
+    --bg-card-hover: #ECFDF5;
+    --bg-drawer: #F8FAFC;
+    --bg-input: #FFFFFF;
+    --bg-btn: #F3F4F6;
+    --bg-btn-hover: #E5E7EB;
+    --border: #D1D5DB;
+    --border-hover: #1D6F42;
+    --divider: #E5E7EB;
+    --text: #111827;
+    --text-sub: #4B5563;
+    --text-muted: #6B7280;
+    --accent: #1D6F42;
+    --accent-soft: rgba(29, 111, 66, 0.10);
+    --accent-text: #FFFFFF;
+    --btn-cut-bg: #1D6F42;
+    --btn-cut-border: #1D6F42;
+    --btn-cut-text: #FFFFFF;
+    --btn-miss-bg: #FFFFFF;
+    --btn-miss-border: #CBD5E1;
+    --btn-miss-text: #374151;
+    --radius-card: 0px;
+    --radius-btn: 2px;
+    --card-py: 7px;
+    --card-px: 12px;
+    --card-gap: 0px;
+    --card-shadow: none;
+    --grade-bar-w: 4px;
+    --modal-bg: rgba(255, 255, 255, 0.88);
+    --modal-border: #CBD5E1;
+    --overlay-bg: rgba(255, 255, 255, 0.96);
+    --scroll-thumb: rgba(107, 114, 128, 0.40);
+  }
+
+  /* =========================================================
+     BASE RESET & LAYOUT
+     ========================================================= */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-main);
+    font-size: var(--fs-base);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.3;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+  }
+
+  button, input {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+  }
+
+  /* =========================================================
+     TOP NAVIGATION BAR (ONLY 스케줄 / 정산 / 환경설정)
+     ========================================================= */
+  .top-nav {
+    flex-shrink: 0;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    position: relative;
+    z-index: 30;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    gap: 4px;
+  }
+
+  .nav-tab {
+    position: relative;
+    background: transparent;
+    border: none;
+    padding: 0 28px;
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    color: var(--text-sub);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.18s var(--ease), background-color 0.18s var(--ease);
+  }
+
+  .nav-tab:hover {
+    color: var(--text);
+  }
+
+  .nav-tab.active {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .nav-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  html[data-theme="spreadsheet"] .nav-tab {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  html[data-theme="spreadsheet"] .nav-tab:hover,
+  html[data-theme="spreadsheet"] .nav-tab.active {
+    color: #FFFFFF;
+  }
+  html[data-theme="spreadsheet"] .nav-tab.active::after {
+    background: #FFFFFF;
+  }
+
+  .nav-badge {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    line-height: 1.4;
+  }
+
+  html[data-theme="spreadsheet"] .nav-badge {
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+
+  /* =========================================================
+     SERVER OPEN TIME SUB-BAR (Between Top Nav and Content)
+     ========================================================= */
+  .server-bar {
+    flex-shrink: 0;
+    background: var(--bg-subbar);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+  }
+
+  .server-bar.hidden {
+    display: none;
+  }
+
+  .server-bar-inner {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .server-open-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .server-label {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .dbl-box {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 4px 10px;
+    min-height: 28px;
+    cursor: text;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+    position: relative;
+  }
+
+  .dbl-box:hover {
+    border-color: var(--border-hover);
+  }
+
+  .dbl-box.editing {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .dbl-display {
+    display: block;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+  }
+
+  .dbl-display.placeholder {
+    color: var(--text-muted);
+  }
+
+  .dbl-input {
+    display: none;
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    padding: 0;
+  }
+
+  .dbl-box.editing .dbl-display {
+    display: none;
+  }
+
+  .dbl-box.editing .dbl-input {
+    display: block;
+  }
+
+  .server-time-box {
+    width: 78px;
+    justify-content: center;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .server-time-box .dbl-display,
+  .server-time-box .dbl-input {
+    text-align: center;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-btn);
+    color: var(--text);
+    border-radius: var(--radius-btn);
+    padding: 5px 12px;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-btn-hover);
+    border-color: var(--border-hover);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.34;
+    cursor: not-allowed;
+  }
+
+  .btn-reset {
+    height: 28px;
+    padding: 0 12px;
+  }
+
+  .live-clock {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  /* =========================================================
+     SCROLLABLE WORKSPACE + AUTO-HIDE SLIM SCROLLBAR
+     ========================================================= */
+  .view-container {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view-pane {
+    display: none;
+    height: 100%;
+    overflow-y: overlay;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 20px 80px;
+    scrollbar-gutter: stable;
+  }
+
+  .view-pane.active {
+    display: block;
+  }
+
+  .view-pane.settlement-pane {
+    padding-bottom: 220px;
+  }
+
+  /* Auto-hide Slim Scrollbar */
+  .slim-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .slim-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .slim-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 99px;
+    transition: background-color 0.25s ease;
+  }
+
+  .slim-scroll.is-scrolling::-webkit-scrollbar-thumb,
+  .slim-scroll.scroll-hover::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+  }
+
+  .slim-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .slim-scroll.is-scrolling,
+  .slim-scroll.scroll-hover {
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+
+  .content-wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  /* =========================================================
+     SCHEDULE: SLIM CARD LIST
+     ========================================================= */
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap);
+  }
+
+  html[data-theme="spreadsheet"] .card-list {
+    border-top: 1px solid var(--border);
+  }
+
+  .boss-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    position: relative;
+    overflow: visible;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .boss-card:nth-child(even) {
+    background: var(--bg-card-alt);
+  }
+
+  html[data-theme="spreadsheet"] .boss-card {
+    border-top: none;
+  }
+
+  .boss-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+  }
+
+  /* Left Grade Indicator Bar */
+  .boss-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--grade-bar-w);
+    border-radius: var(--radius-card) 0 0 var(--radius-card);
+    background: var(--grade-color, var(--text-muted));
+  }
+
+  .boss-card[data-grade="mythic"] { --grade-color: var(--grade-mythic); }
+  .boss-card[data-grade="legend"] { --grade-color: var(--grade-legend); }
+  .boss-card[data-grade="heroic"] { --grade-color: var(--grade-heroic); }
+  .boss-card[data-grade="rare"]   { --grade-color: var(--grade-rare); }
+
+  /* Main Slim Row — Equal top/bottom padding around text */
+  .boss-row {
+    display: grid;
+    grid-template-columns: 28px minmax(140px, 1.15fr) minmax(175px, 1.35fr) minmax(175px, 1.25fr) auto 104px 28px;
+    align-items: center;
+    gap: 10px;
+    padding: var(--card-py) var(--card-px) var(--card-py) calc(var(--card-px) - 2px);
+    min-height: 40px;
+  }
+
+  html[data-variant="3"] .boss-row > *:not(:first-child):not(:last-child),
+  html[data-theme="spreadsheet"] .boss-row > *:not(:first-child):not(:last-child) {
+    position: relative;
+  }
+
+  html[data-variant="3"] .boss-row > .cell-sep::before,
+  html[data-theme="spreadsheet"] .boss-row > .cell-sep::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 18px;
+    width: 1px;
+    background: var(--divider);
+  }
+
+  /* Left Expand/Collapse Button */
+  .expand-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-btn);
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, transform 0.22s var(--ease);
+  }
+
+  .expand-btn:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  .boss-card.expanded .expand-btn svg {
+    transform: rotate(180deg);
+  }
+
+  .expand-btn svg {
+    transition: transform 0.22s var(--ease);
+  }
+
+  .has-item-dot {
+    position: relative;
+  }
+
+  .has-item-dot::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Region Box */
+  .region-box {
+    width: 100%;
+    min-height: 26px;
+    padding: 3px 8px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+  }
+
+  .region-box:hover {
+    background: var(--bg-input);
+    border-color: var(--border);
+  }
+
+  .region-box.editing {
+    background: var(--bg-input);
+    color: var(--text);
+  }
+
+  /* Boss Name + Grade + Spawn Prob */
+  .boss-identity {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .grade-tag {
+    flex-shrink: 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid color-mix(in srgb, var(--grade-color) 42%, transparent);
+    background: color-mix(in srgb, var(--grade-color) 14%, transparent);
+    color: var(--grade-color);
+    line-height: 1.35;
+  }
+
+  .boss-name {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spawn-prob {
+    flex-shrink: 0;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Next Spawn Time + Remaining */
+  .time-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .next-time {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .remain-pill {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: var(--radius-btn);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    min-width: 78px;
+    text-align: center;
+  }
+
+  .remain-pill.soon-5m {
+    color: var(--warn-5m);
+    border-color: rgba(245, 158, 11, 0.42);
+    background: rgba(245, 158, 11, 0.11);
+  }
+
+  .remain-pill.soon-1m {
+    color: var(--warn-1m);
+    border-color: rgba(244, 63, 94, 0.48);
+    background: rgba(244, 63, 94, 0.14);
+  }
+
+  .remain-pill.overdue {
+    color: var(--ok-green);
+    border-color: rgba(34, 197, 94, 0.42);
+    background: rgba(34, 197, 94, 0.12);
+  }
+
+  /* Action Buttons (컷 / 멍) */
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-cut {
+    height: 26px;
+    padding: 0 11px;
+    background: var(--btn-cut-bg);
+    border-color: var(--btn-cut-border);
+    color: var(--btn-cut-text);
+    font-weight: 600;
+  }
+
+  .btn-cut:hover:not(:disabled) {
+    filter: brightness(1.12);
+    background: var(--btn-cut-bg);
+    border-color: var(--btn-cut-border);
+  }
+
+  .btn-miss {
+    height: 26px;
+    padding: 0 11px;
+    background: var(--btn-miss-bg);
+    border-color: var(--btn-miss-border);
+    color: var(--btn-miss-text);
+    font-weight: 500;
+  }
+
+  .btn-miss:hover:not(:disabled) {
+    filter: brightness(1.12);
+    background: var(--btn-miss-bg);
+    border-color: var(--btn-miss-border);
+  }
+
+  /* Direct Time Input */
+  .direct-time-input {
+    width: 100%;
+    height: 26px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 8px;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .direct-time-input::placeholder {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+  }
+
+  .direct-time-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  /* Hover Fade Gear Button */
+  .gear-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-btn);
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .boss-card:hover .gear-btn,
+  .boss-card:focus-within .gear-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .gear-btn:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  /* =========================================================
+     EXPANDABLE DRAWER (Item Info Inside Schedule Card)
+     ========================================================= */
+  .card-drawer-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.24s var(--ease);
+  }
+
+  .boss-card.expanded .card-drawer-wrap {
+    grid-template-rows: 1fr;
+  }
+
+  .card-drawer-inner {
+    overflow: hidden;
+  }
+
+  .boss-card.expanded .card-drawer-inner {
+    overflow: visible;
+  }
+
+  .card-drawer {
+    background: var(--bg-drawer);
+    border-top: 1px solid var(--border);
+    padding: 12px var(--card-px);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    display: grid;
+    grid-template-columns: 128px minmax(190px, 1.15fr) minmax(145px, 0.85fr) minmax(220px, 1.5fr);
+    gap: 14px;
+    align-items: center;
+  }
+
+  .item-thumb-128 {
+    width: 128px;
+    height: 128px;
+    flex-shrink: 0;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .drawer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+
+  .field-label {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .drawer-dbl {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+
+  /* Autocomplete Dropdown */
+  .ac-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    background: var(--bg-header);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-btn);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+    max-height: 190px;
+    overflow-y: auto;
+    z-index: 60;
+    display: none;
+  }
+
+  .ac-menu.open {
+    display: block;
+  }
+
+  .ac-item {
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ac-item:last-child {
+    border-bottom: none;
+  }
+
+  .ac-item:hover,
+  .ac-item.selected {
+    background: var(--accent-soft);
+  }
+
+  .ac-grade-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     BOTTOM GHOST ADD-CARD HOVER ZONE
+     ========================================================= */
+  .add-zone {
+    margin-top: var(--card-gap);
+    height: 44px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .add-ghost {
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--border-hover);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.22s ease, background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .add-zone:hover .add-ghost {
+    opacity: 1;
+  }
+
+  .add-zone:hover .add-ghost:hover {
+    background: color-mix(in srgb, var(--bg-card-hover) 72%, transparent);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* =========================================================
+     SETTLEMENT (정산) MENU
+     ========================================================= */
+  .settle-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    position: relative;
+    transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.18s ease;
+  }
+
+  .settle-card:nth-child(even) {
+    background: var(--bg-card-alt);
+  }
+
+  html[data-theme="spreadsheet"] .settle-card {
+    border-top: none;
+  }
+
+  .settle-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+  }
+
+  .settle-card.done {
+    opacity: 0.56;
+  }
+
+  .settle-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--grade-bar-w);
+    border-radius: var(--radius-card) 0 0 var(--radius-card);
+    background: var(--grade-color, var(--text-muted));
+  }
+
+  .settle-card[data-grade="mythic"] { --grade-color: var(--grade-mythic); }
+  .settle-card[data-grade="legend"] { --grade-color: var(--grade-legend); }
+  .settle-card[data-grade="heroic"] { --grade-color: var(--grade-heroic); }
+  .settle-card[data-grade="rare"]   { --grade-color: var(--grade-rare); }
+
+  .settle-row {
+    display: grid;
+    grid-template-columns: 146px 136px 128px minmax(150px, 1.1fr) 128px minmax(180px, 1.3fr) 92px;
+    align-items: center;
+    gap: 12px;
+    padding: var(--card-py) var(--card-px);
+  }
+
+  .settle-time {
+    font-size: var(--fs-sm);
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .settle-boss {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settle-item-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .settle-amount {
+    font-weight: 700;
+    color: var(--accent);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .btn-settled {
+    height: 30px;
+    padding: 0 12px;
+    font-weight: 600;
+  }
+
+  .settle-card.done .btn-settled {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.42);
+    color: var(--ok-green);
+  }
+
+  .empty-state {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-card);
+  }
+
+  /* =========================================================
+     SETTLEMENT BOTTOM OVERLAY SUMMARY LAYER + MEATBALL BUTTON
+     ========================================================= */
+  .settle-overlay {
+    position: fixed;
+    left: 50%;
+    bottom: 62px;
+    transform: translateX(-50%);
+    width: min(1180px, calc(100% - 40px));
+    background: var(--overlay-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-hover);
+    border-radius: calc(var(--radius-card) + 4px);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.44);
+    z-index: 45;
+    display: none;
+    overflow: hidden;
+    transition: transform 0.24s var(--ease), opacity 0.24s var(--ease);
+  }
+
+  .settle-overlay.visible {
+    display: block;
+  }
+
+  .settle-overlay-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .settle-overlay.collapsed .settle-overlay-bar {
+    border-bottom-color: transparent;
+  }
+
+  .meatball-btn {
+    width: 64px;
+    height: 26px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--bg-btn);
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .meatball-btn:hover {
+    background: var(--bg-btn-hover);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .meatball-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .settle-overlay-body-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.24s var(--ease);
+  }
+
+  .settle-overlay.collapsed .settle-overlay-body-wrap {
+    grid-template-rows: 0fr;
+  }
+
+  .settle-overlay-body-inner {
+    overflow: hidden;
+  }
+
+  .settle-overlay-body {
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .date-range-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .date-picker-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 6px 12px;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .date-picker-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .date-picker-btn input[type="date"] {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    color-scheme: dark;
+  }
+
+  html[data-theme="spreadsheet"] .date-picker-btn input[type="date"] {
+    color-scheme: light;
+  }
+
+  .summary-metrics {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .metric-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .metric-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+
+  .metric-value {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .metric-value.accent {
+    color: var(--accent);
+  }
+
+  /* =========================================================
+     SETTINGS (환경설정) MENU
+     ========================================================= */
+  .settings-wrap {
+    max-width: 760px;
+    margin: 4px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .setting-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .setting-row:last-child {
+    border-bottom: none;
+  }
+
+  .setting-title {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .setting-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-input);
+    border: 1px solid var(--border-hover);
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-sub);
+    transition: transform 0.2s var(--ease), background-color 0.2s ease;
+  }
+
+  .toggle-switch input:checked + .toggle-track {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .toggle-switch input:checked + .toggle-track::after {
+    transform: translateX(18px);
+    background: var(--accent-text);
+  }
+
+  /* Segmented Control */
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 5px 12px;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    border-radius: calc(var(--radius-btn) - 1px);
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  /* Alert Time Chips */
+  .chip-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .chip-toggle.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Embedded Windows Notification Preview */
+  .win-toast-preview {
+    padding: 14px 18px;
+    background: var(--bg-drawer);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .win-toast-card {
+    width: 340px;
+    max-width: 100%;
+    background: rgba(24, 27, 34, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    color: #F3F4F6;
+  }
+
+  .win-toast-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    background: rgba(91, 141, 239, 0.16);
+    border: 1px solid rgba(91, 141, 239, 0.36);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .win-toast-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .win-toast-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+  }
+
+  .win-toast-line {
+    font-size: 12px;
+    color: #CBD5E1;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .win-toast-line.sub {
+    color: #94A3B8;
+  }
+
+  /* Live Windows Popup Container */
+  .toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 70px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 120;
+    pointer-events: none;
+  }
+
+  .toast-popup {
+    pointer-events: auto;
+    animation: toastIn 0.26s var(--ease) forwards;
+    position: relative;
+  }
+
+  .toast-popup.closing {
+    animation: toastOut 0.22s ease forwards;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateX(0); }
+    to   { opacity: 0; transform: translateX(24px); }
+  }
+
+  /* =========================================================
+     GLASSMORPHISM BOSS SETTINGS MODAL (Fade In / Out)
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.54);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0.24s ease;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .modal-glass {
+    width: 400px;
+    max-width: calc(100% - 32px);
+    background: var(--modal-bg);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--modal-border);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    padding: 20px;
+    transform: scale(0.96);
+    opacity: 0;
+    transition: opacity 0.24s ease, transform 0.24s var(--ease);
+  }
+
+  .modal-backdrop.open .modal-glass {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .modal-title {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modal-input {
+    height: 34px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 10px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .modal-input:focus {
+    border-color: var(--accent);
+  }
+
+  /* Grade Radio Buttons */
+  .grade-radios {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .grade-radio-label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .grade-radio-label input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .grade-radio-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-sub);
+    transition: all 0.15s ease;
+  }
+
+  .grade-radio-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .grade-radio-label input:checked + .grade-radio-pill {
+    color: var(--text);
+    font-weight: 700;
+    border-color: var(--radio-color);
+    background: color-mix(in srgb, var(--radio-color) 16%, transparent);
+  }
+
+  .modal-actions {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .modal-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    padding: 6px 16px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.36);
+    color: #FB7185;
+    padding: 6px 14px;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(244, 63, 94, 0.55);
+  }
+
+  /* =========================================================
+     BOTTOM-RIGHT SCROLL TO TOP OVERLAY BUTTON
+     ========================================================= */
+  .scroll-top-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-hover);
+    background: var(--overlay-bg);
+    backdrop-filter: blur(12px);
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+    z-index: 60;
+    opacity: 0.72;
+    transition: opacity 0.2s ease, transform 0.2s var(--ease), border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .scroll-top-btn:hover {
+    opacity: 1;
+    color: var(--text);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  /* =========================================================
+     DISCREET BOTTOM-LEFT 5-DRAFT SWITCHER (1안 ~ 5안)
+     ========================================================= */
+  .draft-switcher {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border-hover);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+    z-index: 70;
+  }
+
+  .draft-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .draft-btn:hover {
+    color: var(--text);
+  }
+
+  .draft-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  @media (max-width: 960px) {
+    .boss-row {
+      grid-template-columns: 24px 110px 1fr 145px auto 82px 24px;
+      gap: 6px;
+    }
+    .settle-row {
+      grid-template-columns: 120px 100px 96px 1fr 100px 1fr 80px;
+      gap: 8px;
+    }
+    .item-thumb-128 {
+      width: 96px;
+      height: 96px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOP NAVIGATION (ONLY 스케줄 / 정산 / 환경설정) -->
+  <header class="top-nav">
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="schedule" role="tab">스케줄</button>
+      <button class="nav-tab" data-tab="settlement" role="tab">
+        정산
+        <span class="nav-badge tabular" id="settleCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-tab="settings" role="tab">환경설정</button>
+    </nav>
+  </header>
+
+  <!-- SERVER OPEN TIME BAR (Between Nav and Content) -->
+  <div class="server-bar" id="serverBar">
+    <div class="server-bar-inner">
+      <div class="server-open-group">
+        <span class="server-label">서버 오픈 시간</span>
+        <div class="dbl-box server-time-box" id="serverTimeBox" title="더블클릭 입력">
+          <span class="dbl-display tabular" id="serverTimeDisplay">05:00</span>
+          <input class="dbl-input tabular" id="serverTimeInput" type="text" maxlength="5" value="05:00" placeholder="00:00">
+        </div>
+        <button class="btn btn-reset" id="resetScheduleBtn" type="button">초기화</button>
+      </div>
+      <div class="live-clock tabular" id="liveClock">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- MAIN VIEWS -->
+  <main class="view-container">
+
+    <!-- 1. 스케줄 -->
+    <section class="view-pane slim-scroll active" id="view-schedule">
+      <div class="content-wrap">
+        <div class="card-list" id="scheduleList"></div>
+        <div class="add-zone" id="addBossZone">
+          <div class="add-ghost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>새 보스 추가</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 정산 -->
+    <section class="view-pane settlement-pane slim-scroll" id="view-settlement">
+      <div class="content-wrap">
+        <div class="card-list" id="settlementList"></div>
+      </div>
+    </section>
+
+    <!-- 3. 환경설정 -->
+    <section class="view-pane slim-scroll" id="view-settings">
+      <div class="settings-wrap">
+
+        <!-- 알림 시간 & 표시 내용 -->
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-title">곧 등장 알림 (윈도우 팝업)</span>
+            <div class="setting-control">
+              <button class="chip-toggle active" type="button" id="alert5mToggle" data-alert="5">5분 전</button>
+              <button class="chip-toggle active" type="button" id="alert1mToggle" data-alert="1">1분 전</button>
+              <button class="btn" type="button" id="testAlertBtn">미리보기</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">알림 표시 내용</span>
+            <div class="setting-control">
+              <div class="seg-group" id="alertContentSeg">
+                <button class="seg-btn" type="button" data-val="remain">남은시간</button>
+                <button class="seg-btn active" type="button" data-val="full">남은시간 + 보스이름(젠확률)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 알림 미리보기 카드 (아이콘, 타이틀, 2줄 내용) -->
+          <div class="win-toast-preview">
+            <div class="win-toast-card" id="settingsToastPreview">
+              <div class="win-toast-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              </div>
+              <div class="win-toast-text">
+                <div class="win-toast-title">BOSS TIME</div>
+                <div class="win-toast-line" id="previewLine1">오르펜 (100%) · 05:00 남음</div>
+                <div class="win-toast-line sub" id="previewLine2">포자의 바다 · 17:08:00 등장 예정</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">알림 소리</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="soundToggle" checked>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">음성 알림</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voiceToggle">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 화면 설정 -->
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-title">글자 크기</span>
+            <div class="seg-group" id="fontSizeSeg">
+              <button class="seg-btn" type="button" data-val="sm">작게</button>
+              <button class="seg-btn active" type="button" data-val="md">보통</button>
+              <button class="seg-btn" type="button" data-val="lg">크게</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">테마 설정</span>
+            <div class="seg-group" id="themeSeg">
+              <button class="seg-btn active" type="button" data-val="dark">다크모드</button>
+              <button class="seg-btn" type="button" data-val="spreadsheet">스프레드시트 (엑셀)</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- SETTLEMENT BOTTOM OVERLAY PANEL -->
+<div class="settle-overlay" id="settleOverlay">
+  <div class="settle-overlay-bar" id="settleOverlayBar">
+    <button class="meatball-btn" type="button" id="meatballBtn" aria-label="정산 요약 펼침/접힘">
+      <span class="meatball-dot"></span>
+      <span class="meatball-dot"></span>
+      <span class="meatball-dot"></span>
+    </button>
+  </div>
+  <div class="settle-overlay-body-wrap">
+    <div class="settle-overlay-body-inner">
+      <div class="settle-overlay-body">
+        <div class="date-range-group">
+          <label class="date-picker-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <input type="date" id="dateStart">
+          </label>
+          <span style="color: var(--text-muted)">~</span>
+          <label class="date-picker-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <input type="date" id="dateEnd">
+          </label>
+        </div>
+
+        <div class="summary-metrics tabular">
+          <div class="metric-item">
+            <span class="metric-label">건수</span>
+            <span class="metric-value" id="sumCount">0건</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">미정산</span>
+            <span class="metric-value" id="sumPending">0</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">기간 정산 합계</span>
+            <span class="metric-value accent" id="sumTotal">0 다이아</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOSS SETTINGS GLASSMORPHISM MODAL -->
+<div class="modal-backdrop" id="bossModal">
+  <div class="modal-glass" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <span class="modal-title">보스 설정</span>
+    </div>
+    <div class="modal-form">
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label class="field-label" for="mBossName">보스 이름</label>
+          <input class="modal-input" id="mBossName" type="text" placeholder="보스명">
+        </div>
+        <div class="modal-field">
+          <label class="field-label" for="mBossProb">젠 확률 (%)</label>
+          <input class="modal-input tabular" id="mBossProb" type="number" min="1" max="100" placeholder="100">
+        </div>
+      </div>
+
+      <div class="modal-field">
+        <span class="field-label">보스 등급</span>
+        <div class="grade-radios">
+          <label class="grade-radio-label" style="--radio-color: var(--grade-mythic)">
+            <input type="radio" name="mGrade" value="mythic">
+            <span class="grade-radio-pill"><span class="dot" style="background: var(--grade-mythic)"></span>신화</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-legend)">
+            <input type="radio" name="mGrade" value="legend">
+            <span class="grade-radio-pill"><span class="dot" style="background: var(--grade-legend)"></span>전설</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-heroic)">
+            <input type="radio" name="mGrade" value="heroic">
+            <span class="grade-radio-pill"><span class="dot" style="background: var(--grade-heroic)"></span>영웅</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-rare)">
+            <input type="radio" name="mGrade" value="rare">
+            <span class="grade-radio-pill"><span class="dot" style="background: var(--grade-rare)"></span>희귀</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label class="field-label" for="mInitialDelay">최초 등장시간 (HH:MM)</label>
+          <input class="modal-input tabular" id="mInitialDelay" type="text" maxlength="5" placeholder="00:00">
+        </div>
+        <div class="modal-field">
+          <label class="field-label" for="mRespawnTime">보스 젠 시간 (HH:MM)</label>
+          <input class="modal-input tabular" id="mRespawnTime" type="text" maxlength="5" placeholder="04:00">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" type="button" id="mDeleteBtn">삭제</button>
+      <div class="modal-actions-right">
+        <button class="btn" type="button" id="mCancelBtn">취소</button>
+        <button class="btn btn-primary" type="button" id="mConfirmBtn">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE WINDOWS NOTIFICATION TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- SCROLL TO TOP OVERLAY BUTTON -->
+<button class="scroll-top-btn" id="scrollTopBtn" type="button" aria-label="맨 위로">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 15 12 9 6 15"></polyline>
+  </svg>
+</button>
+
+<!-- 5 DARK-MODE DRAFT SWITCHER (1안 ~ 5안) -->
+<div class="draft-switcher" id="draftSwitcher" role="group" aria-label="기획안 전환">
+  <button class="draft-btn active" type="button" data-variant="1">1안 옵시디언</button>
+  <button class="draft-btn" type="button" data-variant="2">2안 골드라인</button>
+  <button class="draft-btn" type="button" data-variant="3">3안 택티컬</button>
+  <button class="draft-btn" type="button" data-variant="4">4안 슬레이트</button>
+  <button class="draft-btn" type="button" data-variant="5">5안 컴팩트</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     ITEM CATALOG & 128x128 VECTOR ARTWORK GENERATOR
+     ========================================================= */
+  const ITEM_CATALOG = [
+    { name: '오르펜의 귀걸이', grade: 'legend', kind: 'accessory' },
+    { name: '여왕개미의 반지', grade: 'legend', kind: 'accessory' },
+    { name: '코어의 반지', grade: 'legend', kind: 'accessory' },
+    { name: '자켄의 영혼 귀걸이', grade: 'mythic', kind: 'accessory' },
+    { name: '드래곤 슬레이어', grade: 'mythic', kind: 'weapon' },
+    { name: '인페르노 마스터', grade: 'legend', kind: 'weapon' },
+    { name: '데몬 슬레이어', grade: 'heroic', kind: 'weapon' },
+    { name: '임페리얼 크루세이더 흉갑', grade: 'legend', kind: 'armor' },
+    { name: '아르카나 로브', grade: 'heroic', kind: 'armor' },
+    { name: '마제스틱 플레이트 아머', grade: 'heroic', kind: 'armor' },
+    { name: '스킬북 (임팩트 배리어)', grade: 'mythic', kind: 'book' },
+    { name: '스킬북 (홀리 라이트)', grade: 'legend', kind: 'book' },
+    { name: '스킬북 (다크니스)', grade: 'heroic', kind: 'book' },
+    { name: '마력이 깃든 잉크 (전설)', grade: 'legend', kind: 'material' },
+    { name: '영웅 제작 레시피', grade: 'heroic', kind: 'material' },
+    { name: '축복받은 무기 강화 주문서', grade: 'rare', kind: 'material' }
+  ];
+
+  const GRADE_META = {
+    mythic: { label: '신화', color: '#EAB308', bg: '#2B220B' },
+    legend: { label: '전설', color: '#A855F7', bg: '#221330' },
+    heroic: { label: '영웅', color: '#EF4444', bg: '#2B1215' },
+    rare:   { label: '희귀', color: '#3B82F6', bg: '#101D33' }
+  };
+
+  let svgSeq = 0;
+
+  function getItemArtSVG(itemName) {
+    const found = ITEM_CATALOG.find(i => i.name === itemName);
+    if (!itemName || !itemName.trim()) {
+      return `<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="126" height="126" fill="none"/>
+        <rect x="44" y="44" width="40" height="40" rx="6" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+        <line x1="64" y1="54" x2="64" y2="74" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5"/>
+        <line x1="54" y1="64" x2="74" y2="64" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5"/>
+      </svg>`;
+    }
+
+    const grade = found ? found.grade : 'heroic';
+    const kind = found ? found.kind : 'material';
+    const gm = GRADE_META[grade] || GRADE_META.heroic;
+    const gid = `g_${grade}_${++svgSeq}`;
+
+    let shape = '';
+    if (kind === 'weapon') {
+      shape = `
+        <path d="M88 34 L94 40 L56 78 L50 72 Z" fill="${gm.color}" fill-opacity="0.85" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.2"/>
+        <path d="M44 68 L60 84" stroke="${gm.color}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M48 80 L36 92" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="35" cy="93" r="4" fill="${gm.color}"/>`;
+    } else if (kind === 'accessory') {
+      shape = `
+        <circle cx="64" cy="68" r="22" fill="none" stroke="${gm.color}" stroke-width="5.5"/>
+        <circle cx="64" cy="68" r="16" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1"/>
+        <polygon points="64,34 74,46 64,56 54,46" fill="${gm.color}" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.2"/>`;
+    } else if (kind === 'armor') {
+      shape = `
+        <path d="M42 40 L54 34 L64 40 L74 34 L86 40 L92 56 L82 60 L80 90 L64 96 L48 90 L46 60 L36 56 Z"
+              fill="${gm.color}" fill-opacity="0.28" stroke="${gm.color}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M64 44 L64 90 M50 56 L78 56" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1.4"/>`;
+    } else if (kind === 'book') {
+      shape = `
+        <rect x="40" y="34" width="48" height="60" rx="4" fill="${gm.color}" fill-opacity="0.25" stroke="${gm.color}" stroke-width="2.4"/>
+        <line x1="49" y1="34" x2="49" y2="94" stroke="${gm.color}" stroke-width="2"/>
+        <polygon points="68,52 75,64 68,76 61,64" fill="${gm.color}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1"/>`;
+    } else {
+      shape = `
+        <polygon points="64,32 88,48 82,84 46,84 40,48" fill="${gm.color}" fill-opacity="0.26" stroke="${gm.color}" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="64" cy="60" r="10" fill="${gm.color}" fill-opacity="0.8"/>`;
+    }
+
+    return `<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="${gid}" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="${gm.color}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${gm.bg}" stop-opacity="0.96"/>
+        </radialGradient>
+      </defs>
+      <rect width="128" height="128" fill="url(#${gid})"/>
+      <rect x="4" y="4" width="120" height="120" rx="4" fill="none" stroke="${gm.color}" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="8" y="8" width="112" height="112" rx="2" fill="none" stroke="${gm.color}" stroke-opacity="0.18" stroke-width="1"/>
+      ${shape}
+      <text x="64" y="114" text-anchor="middle" fill="${gm.color}" font-size="10" font-weight="700" font-family="Noto Sans KR, sans-serif">${gm.label}</text>
+    </svg>`;
+  }
+
+  /* =========================================================
+     STATE & REALISTIC LINEAGE 2M SEED DATA
+     ========================================================= */
+  const now = Date.now();
+  const MIN = 60 * 1000;
+  const SEC = 1000;
+
+  let state = {
+    activeTab: 'schedule',
+    serverOpenTime: '05:00',
+    lastInteraction: now,
+    editingBossId: null,
+    settings: {
+      alert5m: true,
+      alert1m: true,
+      alertContent: 'full', // 'remain' | 'full'
+      sound: true,
+      voice: false,
+      fontSize: 'md',
+      theme: 'dark',
+      variant: '1'
+    },
+    bosses: [
+      {
+        id: 'b1',
+        region: '포자의 바다',
+        name: '오르펜',
+        prob: 100,
+        grade: 'mythic',
+        initialDelayMin: 120,
+        respawnMin: 720,
+        lastCutAt: now - (720 * MIN - 42 * SEC),
+        nextSpawnAt: now + 42 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: true,
+        alerted1m: true,
+        item: {
+          name: '오르펜의 귀걸이',
+          price: 18500,
+          memo: '혈맹 1파티 / 거래소 등록 완료'
+        }
+      },
+      {
+        id: 'b2',
+        region: '글루디오 / 개미굴',
+        name: '여왕개미',
+        prob: 70,
+        grade: 'legend',
+        initialDelayMin: 60,
+        respawnMin: 360,
+        lastCutAt: now - (360 * MIN - 4 * MIN - 18 * SEC),
+        nextSpawnAt: now + 4 * MIN + 18 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: true,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      },
+      {
+        id: 'b3',
+        region: '크루마 탑 3층',
+        name: '코어 수스켑터',
+        prob: 100,
+        grade: 'legend',
+        initialDelayMin: 90,
+        respawnMin: 480,
+        lastCutAt: now - (480 * MIN - 14 * MIN - 5 * SEC),
+        nextSpawnAt: now + 14 * MIN + 5 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: {
+          name: '코어의 반지',
+          price: 9200,
+          memo: '전원 참여 / 분배 예정'
+        }
+      },
+      {
+        id: 'b4',
+        region: '기란 / 용의 계곡 북부',
+        name: '드래곤 비스트',
+        prob: 50,
+        grade: 'legend',
+        initialDelayMin: 180,
+        respawnMin: 600,
+        lastCutAt: now - (600 * MIN - 38 * MIN - 12 * SEC),
+        nextSpawnAt: now + 38 * MIN + 12 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      },
+      {
+        id: 'b5',
+        region: '아덴 / 국립묘지',
+        name: '카브리오',
+        prob: 100,
+        grade: 'heroic',
+        initialDelayMin: 0,
+        respawnMin: 240,
+        lastCutAt: now - (240 * MIN - 62 * MIN - 40 * SEC),
+        nextSpawnAt: now + 62 * MIN + 40 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      },
+      {
+        id: 'b6',
+        region: '오렌 / 상아탑 분화구',
+        name: '베히모스',
+        prob: 75,
+        grade: 'heroic',
+        initialDelayMin: 30,
+        respawnMin: 300,
+        lastCutAt: now - (300 * MIN - 95 * MIN - 8 * SEC),
+        nextSpawnAt: now + 95 * MIN + 8 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      },
+      {
+        id: 'b7',
+        region: '악마의 섬',
+        name: '자켄',
+        prob: 100,
+        grade: 'mythic',
+        initialDelayMin: 240,
+        respawnMin: 960,
+        lastCutAt: now - (960 * MIN - 142 * MIN - 30 * SEC),
+        nextSpawnAt: now + 142 * MIN + 30 * SEC,
+        actionLocked: false,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      },
+      {
+        id: 'b8',
+        region: '디온 / 약탈자의 야영지',
+        name: '브래카',
+        prob: 100,
+        grade: 'rare',
+        initialDelayMin: 0,
+        respawnMin: 180,
+        lastCutAt: now - (180 * MIN - 175 * MIN),
+        nextSpawnAt: now + 175 * MIN,
+        actionLocked: true,
+        expanded: false,
+        alerted5m: false,
+        alerted1m: false,
+        item: { name: '', price: '', memo: '' }
+      }
+    ],
+    settlements: [
+      {
+        id: 's1',
+        killTime: now - 3 * 3600 * 1000,
+        bossName: '자켄',
+        grade: 'mythic',
+        itemName: '스킬북 (임팩트 배리어)',
+        amount: 34000,
+        memo: '혈맹 2파티 12명 참여 / 거래소 판매 완료',
+        settled: false
+      },
+      {
+        id: 's2',
+        killTime: now - 7 * 3600 * 1000,
+        bossName: '드래곤 비스트',
+        grade: 'legend',
+        itemName: '임페리얼 크루세이더 흉갑',
+        amount: 14500,
+        memo: '혈맹원 A, B, C, D / 정산 대기',
+        settled: false
+      },
+      {
+        id: 's3',
+        killTime: now - 26 * 3600 * 1000,
+        bossName: '카브리오',
+        grade: 'heroic',
+        itemName: '데몬 슬레이어',
+        amount: 6800,
+        memo: '야간조 5명 균등 분배',
+        settled: true
+      },
+      {
+        id: 's4',
+        killTime: now - 52 * 3600 * 1000,
+        bossName: '여왕개미',
+        grade: 'legend',
+        itemName: '여왕개미의 반지',
+        amount: 21000,
+        memo: '전원 참여 / 우편 정산 완료',
+        settled: true
+      }
+    ]
+  };
+
+  /* =========================================================
+     UTILITIES (Time Formatting & Normalization)
+     ========================================================= */
+  const pad = n => String(Math.floor(Math.abs(n))).padStart(2, '0');
+
+  function formatHMS(ms) {
+    const d = new Date(ms);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDateTime(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDateISO(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function formatRemain(diffMs) {
+    const neg = diffMs < 0;
+    const totalSec = Math.floor(Math.abs(diffMs) / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${neg ? '-' : ''}${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+
+  function normalizeHHMM(raw, fallback = '00:00') {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return fallback;
+    let hh = 0, mm = 0;
+    if (digits.length <= 2) {
+      hh = parseInt(digits, 10);
+      mm = 0;
+    } else if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    }
+    hh = Math.min(23, Math.max(0, isNaN(hh) ? 0 : hh));
+    mm = Math.min(59, Math.max(0, isNaN(mm) ? 0 : mm));
+    return `${pad(hh)}:${pad(mm)}`;
+  }
+
+  function normalizeDurationHHMM(raw, fallbackMin = 240) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return fallbackMin;
+    let hh = 0, mm = 0;
+    if (digits.length <= 2) {
+      hh = parseInt(digits, 10);
+    } else if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    }
+    mm = Math.min(59, Math.max(0, isNaN(mm) ? 0 : mm));
+    hh = Math.max(0, isNaN(hh) ? 0 : hh);
+    return hh * 60 + mm;
+  }
+
+  function minutesToHHMM(totalMin) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${pad(h)}:${pad(m)}`;
+  }
+
+  function parseDirectTimeToMs(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length < 3) return null;
+    let hh = 0, mm = 0, ss = 0;
+    if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else if (digits.length === 4) {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+      ss = parseInt(digits.slice(4, 6), 10);
+    }
+    if (hh > 23 || mm > 59 || ss > 59) return null;
+    const d = new Date();
+    d.setHours(hh, mm, ss, 0);
+    return d.getTime();
+  }
+
+  function formatNumber(val) {
+    const n = Number(String(val || '').replace(/[^\d]/g, ''));
+    if (!n) return '';
+    return n.toLocaleString('ko-KR');
+  }
+
+  function touchInteraction() {
+    state.lastInteraction = Date.now();
+  }
+
+  function isEditingInsideCard() {
+    const el = document.activeElement;
+    return !!(el && (el.closest('#scheduleList') || el.closest('#settlementList')) && (el.tagName === 'INPUT'));
+  }
+
+  /* =========================================================
+     SORTING & SCHEDULE LOGIC
+     ========================================================= */
+  function sortBosses() {
+    state.bosses.sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
+  }
+
+  function applyServerReset() {
+    touchInteraction();
+    const [sh, sm] = state.serverOpenTime.split(':').map(Number);
+    const base = new Date();
+    base.setHours(sh, sm, 0, 0);
+    const openMs = base.getTime();
+
+    state.bosses.forEach(b => {
+      b.lastCutAt = openMs;
+      b.nextSpawnAt = openMs + (b.initialDelayMin * MIN);
+      b.actionLocked = false;
+      b.alerted5m = false;
+      b.alerted1m = false;
+    });
+    sortBosses();
+    renderSchedule();
+  }
+
+  /* =========================================================
+     AUDIO & SPEECH & WINDOWS TOAST NOTIFICATION
+     ========================================================= */
+  function playAlertTone() {
+    if (!state.settings.sound) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.34);
+    } catch (_) {}
+  }
+
+  function speakAlert(text) {
+    if (!state.settings.voice || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function buildAlertLines(boss, minutesLeft) {
+    const mStr = `${pad(minutesLeft)}:00 남음`;
+    if (state.settings.alertContent === 'remain') {
+      return {
+        line1: `다음 보스 등장까지 ${mStr}`,
+        line2: `${formatHMS(boss.nextSpawnAt)} 등장 예정`
+      };
+    }
+    return {
+      line1: `${boss.name} (${boss.prob}%) · ${mStr}`,
+      line2: `${boss.region || '지역 미지정'} · ${formatHMS(boss.nextSpawnAt)} 등장 예정`
+    };
+  }
+
+  function showWindowsToast(boss, minutesLeft) {
+    const stack = document.getElementById('toastStack');
+    const { line1, line2 } = buildAlertLines(boss, minutesLeft);
+
+    const card = document.createElement('div');
+    card.className = 'win-toast-card toast-popup';
+    card.innerHTML = `
+      <div class="win-toast-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <div class="win-toast-text">
+        <div class="win-toast-title">BOSS TIME</div>
+        <div class="win-toast-line">${escapeHtml(line1)}</div>
+        <div class="win-toast-line sub">${escapeHtml(line2)}</div>
+      </div>`;
+    stack.appendChild(card);
+
+    playAlertTone();
+    speakAlert(state.settings.alertContent === 'remain'
+      ? `다음 보스 등장 ${minutesLeft}분 전입니다.`
+      : `${boss.name}, ${minutesLeft}분 후 등장 예정입니다.`);
+
+    setTimeout(() => {
+      card.classList.add('closing');
+      setTimeout(() => card.remove(), 240);
+    }, 4500);
+  }
+
+  function updateSettingsPreview() {
+    const sample = state.bosses[0] || {
+      name: '오르펜', prob: 100, region: '포자의 바다', nextSpawnAt: Date.now() + 5 * MIN
+    };
+    const { line1, line2 } = buildAlertLines(sample, 5);
+    document.getElementById('previewLine1').textContent = line1;
+    document.getElementById('previewLine2').textContent = line2;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* =========================================================
+     RENDER: SCHEDULE LIST
+     ========================================================= */
+  function renderSchedule() {
+    const list = document.getElementById('scheduleList');
+    const nowMs = Date.now();
+    list.innerHTML = '';
+
+    state.bosses.forEach(b => {
+      const gm = GRADE_META[b.grade] || GRADE_META.rare;
+      const diff = b.nextSpawnAt - nowMs;
+      let pillClass = 'remain-pill tabular';
+      if (diff <= 0) pillClass += ' overdue';
+      else if (diff <= 1 * MIN) pillClass += ' soon-1m';
+      else if (diff <= 5 * MIN) pillClass += ' soon-5m';
+
+      const hasItem = !!(b.item.name || b.item.price || b.item.memo);
+
+      const card = document.createElement('div');
+      card.className = `boss-card${b.expanded ? ' expanded' : ''}`;
+      card.dataset.id = b.id;
+      card.dataset.grade = b.grade;
+
+      card.innerHTML = `
+        <div class="boss-row">
+          <button class="expand-btn${hasItem ? ' has-item-dot' : ''}" type="button" data-action="toggle" aria-label="펼침/접힘">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div class="dbl-box region-box cell-sep" data-dbl="region" title="더블클릭 입력">
+            <span class="dbl-display${b.region ? '' : ' placeholder'}">${escapeHtml(b.region || '지역 입력')}</span>
+            <input class="dbl-input" type="text" value="${escapeHtml(b.region)}" placeholder="사냥터 위치">
+          </div>
+
+          <div class="boss-identity cell-sep">
+            <span class="grade-tag">${gm.label}</span>
+            <span class="boss-name">${escapeHtml(b.name)}</span>
+            <span class="spawn-prob tabular">(${b.prob}%)</span>
+          </div>
+
+          <div class="time-block cell-sep">
+            <span class="next-time tabular" data-role="next-time">${formatHMS(b.nextSpawnAt)}</span>
+            <span class="${pillClass}" data-role="remain">${formatRemain(diff)}</span>
+          </div>
+
+          <div class="action-group cell-sep">
+            <button class="btn btn-cut" type="button" data-action="cut" ${b.actionLocked ? 'disabled' : ''}>컷</button>
+            <button class="btn btn-miss" type="button" data-action="miss" ${b.actionLocked ? 'disabled' : ''}>멍</button>
+          </div>
+
+          <div class="cell-sep">
+            <input class="direct-time-input tabular" type="text" maxlength="8" placeholder="시간 직접입력" data-action="direct-time">
+          </div>
+
+          <button class="gear-btn" type="button" data-action="gear" aria-label="보스 설정">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="card-drawer-wrap">
+          <div class="card-drawer-inner">
+            <div class="card-drawer">
+              <div class="item-thumb-128" data-role="thumb">${getItemArtSVG(b.item.name)}</div>
+
+              <div class="drawer-field">
+                <span class="field-label">아이템 이름 검색</span>
+                <div class="dbl-box drawer-dbl" data-dbl="itemName" title="더블클릭 입력">
+                  <span class="dbl-display${b.item.name ? '' : ' placeholder'}">${escapeHtml(b.item.name || '아이템 이름')}</span>
+                  <input class="dbl-input" type="text" value="${escapeHtml(b.item.name)}" placeholder="아이템 검색">
+                </div>
+                <div class="ac-menu" data-role="ac"></div>
+              </div>
+
+              <div class="drawer-field">
+                <span class="field-label">판매 등록 다이아</span>
+                <div class="dbl-box drawer-dbl" data-dbl="itemPrice" title="더블클릭 입력">
+                  <span class="dbl-display tabular${b.item.price ? '' : ' placeholder'}">${b.item.price ? formatNumber(b.item.price) + ' 다이아' : '0 다이아'}</span>
+                  <input class="dbl-input tabular" type="text" value="${b.item.price ? String(b.item.price) : ''}" placeholder="숫자 입력">
+                </div>
+              </div>
+
+              <div class="drawer-field">
+                <span class="field-label">참여자 및 메모</span>
+                <div class="dbl-box drawer-dbl" data-dbl="itemMemo" title="더블클릭 입력">
+                  <span class="dbl-display${b.item.memo ? '' : ' placeholder'}">${escapeHtml(b.item.memo || '참여자 / 메모')}</span>
+                  <input class="dbl-input" type="text" value="${escapeHtml(b.item.memo)}" placeholder="참여자 및 메모">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      bindScheduleCardEvents(card, b);
+      list.appendChild(card);
+    });
+  }
+
+  function bindScheduleCardEvents(card, boss) {
+    // Expand / Collapse
+    card.querySelector('[data-action="toggle"]').addEventListener('click', () => {
+      touchInteraction();
+      boss.expanded = !boss.expanded;
+      card.classList.toggle('expanded', boss.expanded);
+    });
+
+    // Cut button (single-input locked)
+    card.querySelector('[data-action="cut"]').addEventListener('click', () => {
+      if (boss.actionLocked) return;
+      touchInteraction();
+      const nowMs = Date.now();
+      boss.lastCutAt = nowMs;
+      boss.nextSpawnAt = nowMs + boss.respawnMin * MIN;
+      boss.actionLocked = true;
+      boss.alerted5m = false;
+      boss.alerted1m = false;
+      if (boss.nextSpawnAt - nowMs >= 5 * MIN) sortBosses();
+      renderSchedule();
+    });
+
+    // Miss (멍) button (adds respawn interval to previous cut/spawn time, single-input locked)
+    card.querySelector('[data-action="miss"]').addEventListener('click', () => {
+      if (boss.actionLocked) return;
+      touchInteraction();
+      const base = boss.lastCutAt || boss.nextSpawnAt;
+      boss.lastCutAt = base + boss.respawnMin * MIN;
+      boss.nextSpawnAt = boss.lastCutAt + boss.respawnMin * MIN;
+      boss.actionLocked = true;
+      boss.alerted5m = false;
+      boss.alerted1m = false;
+      if (boss.nextSpawnAt - Date.now() >= 5 * MIN) sortBosses();
+      renderSchedule();
+    });
+
+    // Direct time input (Enter or blur)
+    const directInput = card.querySelector('[data-action="direct-time"]');
+    const commitDirectTime = () => {
+      if (!directInput.value.trim()) return;
+      const ms = parseDirectTimeToMs(directInput.value);
+      if (ms !== null) {
+        touchInteraction();
+        boss.lastCutAt = ms;
+        boss.nextSpawnAt = ms + boss.respawnMin * MIN;
+        boss.actionLocked = false;
+        boss.alerted5m = false;
+        boss.alerted1m = false;
+        directInput.value = '';
+        if (boss.nextSpawnAt - Date.now() >= 5 * MIN) sortBosses();
+        renderSchedule();
+      }
+    };
+    directInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        commitDirectTime();
+        directInput.blur();
+      }
+    });
+    directInput.addEventListener('blur', commitDirectTime);
+
+    // Gear modal
+    card.querySelector('[data-action="gear"]').addEventListener('click', () => {
+      touchInteraction();
+      openBossModal(boss.id);
+    });
+
+    // Double-click region
+    bindDoubleClickField(card.querySelector('[data-dbl="region"]'), val => {
+      boss.region = val.trim();
+      return { text: boss.region || '지역 입력', empty: !boss.region };
+    });
+
+    // Double-click item name + autocomplete
+    const itemBox = card.querySelector('[data-dbl="itemName"]');
+    const itemInput = itemBox.querySelector('.dbl-input');
+    const acMenu = card.querySelector('[data-role="ac"]');
+    const thumbEl = card.querySelector('[data-role="thumb"]');
+
+    function renderAC(query) {
+      const q = (query || '').trim().toLowerCase();
+      const matches = ITEM_CATALOG.filter(it => !q || it.name.toLowerCase().includes(q)).slice(0, 7);
+      if (!matches.length) {
+        acMenu.classList.remove('open');
+        return;
+      }
+      acMenu.innerHTML = matches.map(it => {
+        const gm = GRADE_META[it.grade];
+        return `<div class="ac-item" data-name="${escapeHtml(it.name)}">
+          <span>${escapeHtml(it.name)}</span>
+          <span class="ac-grade-dot" style="background:${gm.color}"></span>
+        </div>`;
+      }).join('');
+      acMenu.classList.add('open');
+      acMenu.querySelectorAll('.ac-item').forEach(row => {
+        row.addEventListener('mousedown', ev => {
+          ev.preventDefault();
+          itemInput.value = row.dataset.name;
+          commitItemName(row.dataset.name);
+        });
+      });
+    }
+
+    function commitItemName(val) {
+      boss.item.name = val.trim();
+      itemBox.classList.remove('editing');
+      acMenu.classList.remove('open');
+      const disp = itemBox.querySelector('.dbl-display');
+      disp.textContent = boss.item.name || '아이템 이름';
+      disp.classList.toggle('placeholder', !boss.item.name);
+      thumbEl.innerHTML = getItemArtSVG(boss.item.name);
+      updateItemDot(card, boss);
+    }
+
+    itemBox.addEventListener('dblclick', () => {
+      touchInteraction();
+      itemBox.classList.add('editing');
+      itemInput.value = boss.item.name;
+      itemInput.focus();
+      itemInput.select();
+      renderAC(itemInput.value);
+    });
+
+    itemInput.addEventListener('input', () => {
+      touchInteraction();
+      renderAC(itemInput.value);
+    });
+
+    itemInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') commitItemName(itemInput.value);
+      if (e.key === 'Escape') {
+        itemBox.classList.remove('editing');
+        acMenu.classList.remove('open');
+      }
+    });
+
+    itemInput.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (itemBox.classList.contains('editing')) commitItemName(itemInput.value);
+      }, 120);
+    });
+
+    // Double-click price (numeric only)
+    const priceBox = card.querySelector('[data-dbl="itemPrice"]');
+    const priceInput = priceBox.querySelector('.dbl-input');
+    priceInput.addEventListener('input', () => {
+      priceInput.value = priceInput.value.replace(/[^\d]/g, '');
+    });
+    bindDoubleClickField(priceBox, val => {
+      const n = Number(val.replace(/[^\d]/g, ''));
+      boss.item.price = n > 0 ? n : '';
+      updateItemDot(card, boss);
+      return { text: boss.item.price ? formatNumber(boss.item.price) + ' 다이아' : '0 다이아', empty: !boss.item.price };
+    });
+
+    // Double-click memo
+    bindDoubleClickField(card.querySelector('[data-dbl="itemMemo"]'), val => {
+      boss.item.memo = val.trim();
+      updateItemDot(card, boss);
+      return { text: boss.item.memo || '참여자 / 메모', empty: !boss.item.memo };
+    });
+  }
+
+  function updateItemDot(card, boss) {
+    const has = !!(boss.item.name || boss.item.price || boss.item.memo);
+    card.querySelector('[data-action="toggle"]').classList.toggle('has-item-dot', has);
+  }
+
+  function bindDoubleClickField(box, onCommit) {
+    const display = box.querySelector('.dbl-display');
+    const input = box.querySelector('.dbl-input');
+
+    const finish = () => {
+      if (!box.classList.contains('editing')) return;
+      box.classList.remove('editing');
+      const res = onCommit(input.value);
+      display.textContent = res.text;
+      display.classList.toggle('placeholder', !!res.empty);
+    };
+
+    box.addEventListener('dblclick', () => {
+      touchInteraction();
+      box.classList.add('editing');
+      input.focus();
+      input.select();
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') finish();
+      if (e.key === 'Escape') box.classList.remove('editing');
+    });
+
+    input.addEventListener('blur', finish);
+  }
+
+  /* =========================================================
+     RENDER: SETTLEMENT LIST & DATE RANGE SUMMARY
+     ========================================================= */
+  function renderSettlement() {
+    const list = document.getElementById('settlementList');
+    const badge = document.getElementById('settleCountBadge');
+    const pendingCount = state.settlements.filter(s => !s.settled).length;
+    badge.textContent = pendingCount;
+
+    const startVal = document.getElementById('dateStart').value;
+    const endVal = document.getElementById('dateEnd').value;
+
+    const filtered = state.settlements.filter(s => {
+      const iso = formatDateISO(s.killTime);
+      if (startVal && iso < startVal) return false;
+      if (endVal && iso > endVal) return false;
+      return true;
+    });
+
+    // Summary calculation
+    const totalSum = filtered.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+    const pendingSum = filtered.filter(s => !s.settled).reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+    document.getElementById('sumCount').textContent = `${filtered.length}건`;
+    document.getElementById('sumPending').textContent = `${pendingSum.toLocaleString('ko-KR')}`;
+    document.getElementById('sumTotal').textContent = `${totalSum.toLocaleString('ko-KR')} 다이아`;
+
+    list.innerHTML = '';
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty-state">선택 기간에 정산 내역이 없습니다</div>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement('div');
+      card.className = `settle-card${item.settled ? ' done' : ''}`;
+      card.dataset.grade = item.grade || 'heroic';
+
+      card.innerHTML = `
+        <div class="settle-row">
+          <div class="settle-time tabular">${formatDateTime(item.killTime)}</div>
+          <div class="settle-boss">${escapeHtml(item.bossName)}</div>
+          <div class="item-thumb-128">${getItemArtSVG(item.itemName)}</div>
+          <div class="settle-item-name">${escapeHtml(item.itemName || '아이템 미지정')}</div>
+          <div class="settle-amount tabular">${Number(item.amount || 0).toLocaleString('ko-KR')} 다이아</div>
+          <div class="dbl-box" data-dbl="settleMemo" title="더블클릭 입력">
+            <span class="dbl-display${item.memo ? '' : ' placeholder'}">${escapeHtml(item.memo || '참여자 및 메모')}</span>
+            <input class="dbl-input" type="text" value="${escapeHtml(item.memo)}" placeholder="참여자 및 메모">
+          </div>
+          <button class="btn btn-settled" type="button" data-action="settle">${item.settled ? '완료됨' : '정산완료'}</button>
+        </div>
+      `;
+
+      bindDoubleClickField(card.querySelector('[data-dbl="settleMemo"]'), val => {
+        item.memo = val.trim();
+        return { text: item.memo || '참여자 및 메모', empty: !item.memo };
+      });
+
+      card.querySelector('[data-action="settle"]').addEventListener('click', () => {
+        item.settled = !item.settled;
+        renderSettlement();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  /* =========================================================
+     REAL-TIME 1-SECOND TICKER (Timers, Alerts, Auto-Transfer, Auto-Sort)
+     ========================================================= */
+  function tick() {
+    const nowMs = Date.now();
+    document.getElementById('liveClock').textContent = formatHMS(nowMs);
+
+    let needsScheduleRender = false;
+    let needsSettlementRender = false;
+
+    state.bosses.forEach(b => {
+      const diff = b.nextSpawnAt - nowMs;
+
+      // 5m & 1m Windows popup alerts
+      if (state.settings.alert5m && !b.alerted5m && diff <= 5 * MIN && diff > 4.8 * MIN) {
+        b.alerted5m = true;
+        showWindowsToast(b, 5);
+      }
+      if (state.settings.alert1m && !b.alerted1m && diff <= 1 * MIN && diff > 0.8 * MIN) {
+        b.alerted1m = true;
+        showWindowsToast(b, 1);
+      }
+
+      // Next spawn reached -> unlock buttons & transfer item info to 정산
+      if (diff <= 0) {
+        if (b.actionLocked) {
+          b.actionLocked = false;
+          needsScheduleRender = true;
+        }
+        if (b.item.name || b.item.price || b.item.memo) {
+          state.settlements.unshift({
+            id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            killTime: b.lastCutAt || nowMs,
+            bossName: b.name,
+            grade: b.grade,
+            itemName: b.item.name || '미지정 아이템',
+            amount: Number(b.item.price) || 0,
+            memo: b.item.memo || '',
+            settled: false
+          });
+          b.item = { name: '', price: '', memo: '' };
+          b.expanded = false;
+          needsScheduleRender = true;
+          needsSettlementRender = true;
+        }
+      }
+    });
+
+    // Auto-sort check: idle >= 1 min
+    if (!isEditingInsideCard() && (nowMs - state.lastInteraction >= 60000)) {
+      const before = state.bosses.map(b => b.id).join(',');
+      sortBosses();
+      const after = state.bosses.map(b => b.id).join(',');
+      if (before !== after) needsScheduleRender = true;
+    }
+
+    if (needsScheduleRender) {
+      renderSchedule();
+    } else {
+      // Lightweight DOM update for timers (no input interruption)
+      state.bosses.forEach(b => {
+        const card = document.querySelector(`.boss-card[data-id="${b.id}"]`);
+        if (!card) return;
+        const diff = b.nextSpawnAt - nowMs;
+        const remainEl = card.querySelector('[data-role="remain"]');
+        if (remainEl) {
+          remainEl.textContent = formatRemain(diff);
+          remainEl.className = 'remain-pill tabular' +
+            (diff <= 0 ? ' overdue' : diff <= 1 * MIN ? ' soon-1m' : diff <= 5 * MIN ? ' soon-5m' : '');
+        }
+      });
+    }
+
+    if (needsSettlementRender) renderSettlement();
+  }
+
+  /* =========================================================
+     GLASSMORPHISM BOSS SETTINGS MODAL
+     ========================================================= */
+  const modalBackdrop = document.getElementById('bossModal');
+
+  function openBossModal(bossId) {
+    const boss = state.bosses.find(b => b.id === bossId);
+    if (!boss) return;
+    state.editingBossId = bossId;
+
+    document.getElementById('mBossName').value = boss.name;
+    document.getElementById('mBossProb').value = boss.prob;
+    document.getElementById('mInitialDelay').value = minutesToHHMM(boss.initialDelayMin);
+    document.getElementById('mRespawnTime').value = minutesToHHMM(boss.respawnMin);
+
+    const radio = modalBackdrop.querySelector(`input[name="mGrade"][value="${boss.grade}"]`);
+    if (radio) radio.checked = true;
+
+    modalBackdrop.classList.add('open');
+  }
+
+  function closeBossModal() {
+    modalBackdrop.classList.remove('open');
+    state.editingBossId = null;
+  }
+
+  document.getElementById('mConfirmBtn').addEventListener('click', () => {
+    const boss = state.bosses.find(b => b.id === state.editingBossId);
+    if (!boss) return closeBossModal();
+    touchInteraction();
+
+    boss.name = document.getElementById('mBossName').value.trim() || boss.name;
+    const prob = parseInt(document.getElementById('mBossProb').value, 10);
+    boss.prob = isNaN(prob) ? 100 : Math.min(100, Math.max(1, prob));
+
+    const checked = modalBackdrop.querySelector('input[name="mGrade"]:checked');
+    if (checked) boss.grade = checked.value;
+
+    boss.initialDelayMin = normalizeDurationHHMM(document.getElementById('mInitialDelay').value, boss.initialDelayMin);
+    boss.respawnMin = Math.max(1, normalizeDurationHHMM(document.getElementById('mRespawnTime').value, boss.respawnMin));
+
+    closeBossModal();
+    renderSchedule();
+  });
+
+  document.getElementById('mDeleteBtn').addEventListener('click', () => {
+    if (!state.editingBossId) return;
+    touchInteraction();
+    state.bosses = state.bosses.filter(b => b.id !== state.editingBossId);
+    closeBossModal();
+    renderSchedule();
+  });
+
+  document.getElementById('mCancelBtn').addEventListener('click', closeBossModal);
+
+  modalBackdrop.addEventListener('click', e => {
+    if (e.target === modalBackdrop) closeBossModal();
+  });
+
+  document.getElementById('mInitialDelay').addEventListener('blur', function() {
+    this.value = minutesToHHMM(normalizeDurationHHMM(this.value, 0));
+  });
+
+  document.getElementById('mRespawnTime').addEventListener('blur', function() {
+    this.value = minutesToHHMM(Math.max(1, normalizeDurationHHMM(this.value, 240)));
+  });
+
+  /* =========================================================
+     NAVIGATION, SERVER BAR, ADD ZONE, OVERLAY, SETTINGS
+     ========================================================= */
+  // Top Tabs
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.tab;
+      state.activeTab = target;
+
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === `view-${target}`));
+
+      // Show server open bar on 스케줄 / 정산, hide on 환경설정
+      document.getElementById('serverBar').classList.toggle('hidden', target === 'settings');
+      document.getElementById('settleOverlay').classList.toggle('visible', target === 'settlement');
+
+      if (target === 'settlement') renderSettlement();
+      if (target === 'settings') updateSettingsPreview();
+    });
+  });
+
+  // Server Open Time Double-click (0000 or 00:00 -> 00:00)
+  const serverBox = document.getElementById('serverTimeBox');
+  const serverInput = document.getElementById('serverTimeInput');
+  const serverDisplay = document.getElementById('serverTimeDisplay');
+
+  function commitServerTime() {
+    if (!serverBox.classList.contains('editing')) return;
+    const formatted = normalizeHHMM(serverInput.value, state.serverOpenTime);
+    state.serverOpenTime = formatted;
+    serverInput.value = formatted;
+    serverDisplay.textContent = formatted;
+    serverBox.classList.remove('editing');
+  }
+
+  serverBox.addEventListener('dblclick', () => {
+    serverBox.classList.add('editing');
+    serverInput.value = state.serverOpenTime;
+    serverInput.focus();
+    serverInput.select();
+  });
+
+  serverInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') commitServerTime();
+    if (e.key === 'Escape') serverBox.classList.remove('editing');
+  });
+
+  serverInput.addEventListener('blur', commitServerTime);
+
+  document.getElementById('resetScheduleBtn').addEventListener('click', applyServerReset);
+
+  // Bottom Ghost Add-Card Zone
+  document.getElementById('addBossZone').addEventListener('click', () => {
+    touchInteraction();
+    const nowMs = Date.now();
+    const newBoss = {
+      id: 'b_' + Date.now(),
+      region: '',
+      name: '새 보스',
+      prob: 100,
+      grade: 'heroic',
+      initialDelayMin: 0,
+      respawnMin: 240,
+      lastCutAt: nowMs,
+      nextSpawnAt: nowMs + 240 * MIN,
+      actionLocked: false,
+      expanded: false,
+      alerted5m: false,
+      alerted1m: false,
+      item: { name: '', price: '', memo: '' }
+    };
+    state.bosses.push(newBoss);
+    renderSchedule();
+    const pane = document.getElementById('view-schedule');
+    pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' });
+  });
+
+  // Settlement Overlay Meatball Expand / Collapse
+  const settleOverlay = document.getElementById('settleOverlay');
+  document.getElementById('settleOverlayBar').addEventListener('click', () => {
+    settleOverlay.classList.toggle('collapsed');
+  });
+
+  // Default Date Range (7 days ago ~ today)
+  document.getElementById('dateStart').value = formatDateISO(now - 7 * 86400 * 1000);
+  document.getElementById('dateEnd').value = formatDateISO(now);
+  document.getElementById('dateStart').addEventListener('change', renderSettlement);
+  document.getElementById('dateEnd').addEventListener('change', renderSettlement);
+  document.querySelectorAll('.date-picker-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = btn.querySelector('input[type="date"]');
+      if (inp && typeof inp.showPicker === 'function') {
+        try { inp.showPicker(); } catch (_) {}
+      }
+    });
+  });
+
+  // Settings Controls
+  document.getElementById('alert5mToggle').addEventListener('click', function() {
+    state.settings.alert5m = !state.settings.alert5m;
+    this.classList.toggle('active', state.settings.alert5m);
+  });
+
+  document.getElementById('alert1mToggle').addEventListener('click', function() {
+    state.settings.alert1m = !state.settings.alert1m;
+    this.classList.toggle('active', state.settings.alert1m);
+  });
+
+  document.getElementById('testAlertBtn').addEventListener('click', () => {
+    const sample = state.bosses[0] || {
+      name: '오르펜', prob: 100, region: '포자의 바다', nextSpawnAt: Date.now() + 5 * MIN
+    };
+    showWindowsToast(sample, 5);
+  });
+
+  document.querySelectorAll('#alertContentSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.alertContent = btn.dataset.val;
+      document.querySelectorAll('#alertContentSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      updateSettingsPreview();
+    });
+  });
+
+  document.getElementById('soundToggle').addEventListener('change', e => {
+    state.settings.sound = e.target.checked;
+  });
+
+  document.getElementById('voiceToggle').addEventListener('change', e => {
+    state.settings.voice = e.target.checked;
+  });
+
+  document.querySelectorAll('#fontSizeSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.fontSize = btn.dataset.val;
+      document.documentElement.dataset.fontsize = btn.dataset.val;
+      document.querySelectorAll('#fontSizeSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.querySelectorAll('#themeSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.theme = btn.dataset.val;
+      document.documentElement.dataset.theme = btn.dataset.val;
+      document.querySelectorAll('#themeSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // 5-Draft Dark Mode Switcher (1안 ~ 5안)
+  function selectVariant(v) {
+    state.settings.variant = String(v);
+    state.settings.theme = 'dark';
+    document.documentElement.dataset.variant = String(v);
+    document.documentElement.dataset.theme = 'dark';
+    document.querySelectorAll('#draftSwitcher .draft-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.variant === String(v));
+    });
+    document.querySelectorAll('#themeSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === 'dark');
+    });
+  }
+
+  document.querySelectorAll('#draftSwitcher .draft-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectVariant(btn.dataset.variant));
+  });
+
+  // Auto-hide slim scrollbar detection
+  document.querySelectorAll('.slim-scroll').forEach(pane => {
+    let scrollTimer = null;
+    pane.addEventListener('scroll', () => {
+      pane.classList.add('is-scrolling');
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => pane.classList.remove('is-scrolling'), 900);
+    }, { passive: true });
+
+    pane.addEventListener('mousemove', e => {
+      const rect = pane.getBoundingClientRect();
+      pane.classList.toggle('scroll-hover', rect.right - e.clientX <= 16);
+    }, { passive: true });
+
+    pane.addEventListener('mouseleave', () => pane.classList.remove('scroll-hover'));
+  });
+
+  // Scroll to Top Overlay Button
+  document.getElementById('scrollTopBtn').addEventListener('click', () => {
+    const activePane = document.querySelector('.view-pane.active');
+    if (activePane) activePane.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Keyboard shortcuts (Escape closes modal)
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) {
+      closeBossModal();
+    }
+  });
+
+  /* =========================================================
+     INIT
+     ========================================================= */
+  sortBosses();
+  renderSchedule();
+  renderSettlement();
+  updateSettingsPreview();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

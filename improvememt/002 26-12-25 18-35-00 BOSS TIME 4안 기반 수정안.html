@@ -1,0 +1,4086 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark" data-fontsize="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS TIME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     BASE 4안 (SOFT SLATE ELEVATED) + GOOGLE SHEETS THEME
+     ========================================================= */
+  :root {
+    --font-main: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --fs-base: 13.5px;
+    --fs-sm: 12px;
+    --fs-xs: 11px;
+    --fs-lg: 15px;
+
+    /* Lineage 2M Official Grade Colors */
+    --grade-mythic: #EAB308;
+    --grade-legend: #A855F7;
+    --grade-heroic: #EF4444;
+    --grade-rare:   #3B82F6;
+
+    --warn-5m: #F59E0B;
+    --warn-1m: #F43F5E;
+    --ok-green: #4ADE80;
+    --ok-green-border: #22C55E;
+    --ok-green-bg: rgba(34, 197, 94, 0.22);
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --drawer-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html[data-fontsize="sm"] { --fs-base: 12px; --fs-sm: 11px; --fs-xs: 10px; --fs-lg: 13.5px; }
+  html[data-fontsize="md"] { --fs-base: 13.5px; --fs-sm: 12px; --fs-xs: 11px; --fs-lg: 15px; }
+  html[data-fontsize="lg"] { --fs-base: 15px; --fs-sm: 13px; --fs-xs: 12px; --fs-lg: 16.5px; }
+
+  /* 4안: 노르딕 슬레이트 (Dark Mode Base) */
+  html[data-theme="dark"] {
+    --bg: #131722;
+    --bg-header: #181D2B;
+    --bg-subbar: #151A26;
+    --bg-card: #1C2232;
+    --bg-card-hover: #22293C;
+    --bg-drawer: #171D2B;
+    --bg-input: #131824;
+    --bg-btn: #252D42;
+    --bg-btn-hover: #2F3952;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-hover: rgba(129, 140, 248, 0.38);
+    --text: #F1F5F9;
+    --text-sub: #A3B1C6;
+    --text-muted: #6C7A93;
+    --accent: #818CF8;
+    --accent-soft: rgba(129, 140, 248, 0.16);
+    --accent-text: #FFFFFF;
+    --btn-cut-bg: rgba(129, 140, 248, 0.20);
+    --btn-cut-border: rgba(129, 140, 248, 0.44);
+    --btn-cut-text: #C7D2FE;
+    --btn-miss-bg: rgba(148, 163, 184, 0.13);
+    --btn-miss-border: rgba(148, 163, 184, 0.28);
+    --btn-miss-text: #CBD5E1;
+    --water-fill: rgba(129, 140, 248, 0.36);
+    --water-edge: rgba(165, 180, 252, 0.72);
+    --radius-card: 10px;
+    --radius-btn: 7px;
+    --card-py: 5px;
+    --card-px: 12px;
+    --card-gap: 7px;
+    --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    --modal-bg: rgba(28, 34, 50, 0.76);
+    --modal-border: rgba(255, 255, 255, 0.15);
+    --overlay-bg: rgba(24, 29, 43, 0.92);
+    --scroll-thumb: rgba(129, 140, 248, 0.38);
+    --metric-label-bright: #E2E8F0;
+    --metric-value-bright: #FFFFFF;
+    --metric-accent-bright: #C7D2FE;
+  }
+
+  /* 스프레드시트 테마 (구글 스프레드시트 배경 동일 구현) */
+  html[data-theme="spreadsheet"] {
+    --bg: #FFFFFF;
+    --bg-header: rgba(255, 255, 255, 0.92);
+    --bg-subbar: rgba(248, 249, 250, 0.92);
+    --bg-card: rgba(255, 255, 255, 0.86);
+    --bg-card-hover: rgba(232, 240, 254, 0.92);
+    --bg-drawer: rgba(248, 250, 252, 0.92);
+    --bg-input: #FFFFFF;
+    --bg-btn: #F1F3F4;
+    --bg-btn-hover: #E8EAED;
+    --border: #DADCE0;
+    --border-hover: #1A73E8;
+    --text: #1F1F1F;
+    --text-sub: #444746;
+    --text-muted: #5F6368;
+    --accent: #1A73E8;
+    --accent-soft: rgba(26, 115, 232, 0.12);
+    --accent-text: #FFFFFF;
+    --btn-cut-bg: #1A73E8;
+    --btn-cut-border: #1A73E8;
+    --btn-cut-text: #FFFFFF;
+    --btn-miss-bg: #FFFFFF;
+    --btn-miss-border: #C4C7C5;
+    --btn-miss-text: #3C4043;
+    --water-fill: rgba(26, 115, 232, 0.24);
+    --water-edge: rgba(26, 115, 232, 0.65);
+    --radius-card: 4px;
+    --radius-btn: 4px;
+    --card-py: 5px;
+    --card-px: 10px;
+    --card-gap: 4px;
+    --card-shadow: 0 1px 2px rgba(60, 64, 67, 0.12);
+    --modal-bg: rgba(255, 255, 255, 0.92);
+    --modal-border: #DADCE0;
+    --overlay-bg: rgba(255, 255, 255, 0.96);
+    --scroll-thumb: rgba(95, 99, 104, 0.42);
+    --metric-label-bright: #1F1F1F;
+    --metric-value-bright: #000000;
+    --metric-accent-bright: #1A73E8;
+    --ok-green: #137333;
+    --ok-green-border: #188038;
+    --ok-green-bg: #E6F4EA;
+  }
+
+  /* =========================================================
+     RESET & SHELL
+     ========================================================= */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-main);
+    font-size: var(--fs-base);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.3;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* =========================================================
+     GOOGLE SHEETS 100% REPLICA BACKGROUND LAYER
+     ========================================================= */
+  .gs-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: #FFFFFF;
+    flex-direction: column;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  html[data-theme="spreadsheet"] .gs-backdrop {
+    display: flex;
+  }
+
+  .gs-top-chrome {
+    background: #F9FBFD;
+    flex-shrink: 0;
+  }
+
+  .gs-header-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px 4px 14px;
+    gap: 10px;
+  }
+
+  .gs-sheet-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gs-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .gs-title-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gs-doc-title {
+    font-size: 17px;
+    font-weight: 400;
+    color: #1F1F1F;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .gs-menu-line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13.5px;
+    color: #1F1F1F;
+    line-height: 1.35;
+  }
+
+  .gs-toolbar-wrap {
+    padding: 4px 16px 7px;
+  }
+
+  .gs-toolbar-pill {
+    background: #EDF2FA;
+    border-radius: 20px;
+    height: 38px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #444746;
+    font-size: 13px;
+    overflow: hidden;
+  }
+
+  .gs-tb-sep {
+    width: 1px;
+    height: 18px;
+    background: #C7C7C7;
+    flex-shrink: 0;
+  }
+
+  .gs-tb-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #1F1F1F;
+  }
+
+  .gs-tb-sizebox {
+    border: 1px solid #747775;
+    border-radius: 3px;
+    width: 30px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    color: #1F1F1F;
+    background: transparent;
+  }
+
+  .gs-tb-a {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1;
+    border-bottom: 3px solid #000000;
+    padding: 0 3px 1px;
+  }
+
+  .gs-formula-bar {
+    background: #FFFFFF;
+    border-top: 1px solid #E1E3E1;
+    border-bottom: 1px solid #C4C7C5;
+    height: 27px;
+    display: flex;
+    align-items: center;
+  }
+
+  .gs-name-box {
+    width: 98px;
+    height: 100%;
+    padding: 0 10px 0 12px;
+    border-right: 1px solid #E1E3E1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #1F1F1F;
+    flex-shrink: 0;
+  }
+
+  .gs-fx {
+    width: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5F6368;
+    font-style: italic;
+    font-family: Georgia, serif;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .gs-grid-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gs-col-header-row {
+    display: flex;
+    height: 24px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #C4C7C5;
+  }
+
+  .gs-corner {
+    width: 46px;
+    flex-shrink: 0;
+    background: #F8F9FA;
+    border-right: 4px solid #C4C7C5;
+    border-bottom: 4px solid #C4C7C5;
+  }
+
+  .gs-col-cell {
+    width: 100px;
+    flex-shrink: 0;
+    border-right: 1px solid #C4C7C5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #444746;
+  }
+
+  .gs-col-cell.active-col {
+    background: #D3E3FD;
+    color: #1F1F1F;
+    font-weight: 600;
+  }
+
+  .gs-body-grid {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+  }
+
+  .gs-row-numbers {
+    width: 46px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-right: 1px solid #C4C7C5;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gs-row-num {
+    height: 21px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #C4C7C5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    color: #444746;
+  }
+
+  .gs-row-num.active-row {
+    background: #D3E3FD;
+    color: #1F1F1F;
+    font-weight: 600;
+  }
+
+  .gs-cells-canvas {
+    flex: 1;
+    position: relative;
+    background-image:
+      linear-gradient(to right, #E1E3E1 1px, transparent 1px),
+      linear-gradient(to bottom, #E1E3E1 1px, transparent 1px);
+    background-size: 100px 21px;
+    background-position: -1px -1px;
+  }
+
+  .gs-active-a1 {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100px;
+    height: 21px;
+    border: 2px solid #1A73E8;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .gs-active-a1::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1A73E8;
+    border: 1.5px solid #FFFFFF;
+  }
+
+  /* =========================================================
+     APP SHELL (Sits over GS backdrop when spreadsheet mode)
+     ========================================================= */
+  .app-shell {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+  }
+
+  /* Offset shell cleanly under Google Sheets top chrome + Row 1 (A1 blue cell visible) */
+  html[data-theme="spreadsheet"] .app-shell {
+    padding-top: 173px;
+    padding-left: 46px;
+  }
+
+  /* =========================================================
+     TOP NAVIGATION (ONLY 스케줄 / 정산 / 환경설정)
+     ========================================================= */
+  .top-nav {
+    flex-shrink: 0;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    position: relative;
+    z-index: 30;
+  }
+
+  html[data-theme="spreadsheet"] .top-nav {
+    height: 36px;
+    background: rgba(255, 255, 255, 0.86);
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    gap: 4px;
+  }
+
+  .nav-tab {
+    position: relative;
+    background: transparent;
+    border: none;
+    padding: 0 28px;
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    color: var(--text-sub);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.18s var(--ease);
+  }
+
+  .nav-tab:hover,
+  .nav-tab.active {
+    color: var(--text);
+  }
+
+  .nav-tab.active {
+    font-weight: 700;
+  }
+
+  .nav-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .nav-badge {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    line-height: 1.4;
+  }
+
+  /* =========================================================
+     SUB-BARS:
+     1) SERVER OPEN TIME BAR (Schedule ONLY, 50% opacity -> 100% hover fade, fixed height)
+     2) SETTLEMENT FILTER HEADER BAR (Settlement ONLY)
+     ========================================================= */
+  .server-bar {
+    flex-shrink: 0;
+    height: 44px;
+    background: var(--bg-subbar);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    opacity: 0.5;
+    transition: opacity 0.35s ease;
+  }
+
+  .server-bar:hover,
+  .server-bar:focus-within {
+    opacity: 1;
+  }
+
+  .server-bar.hidden {
+    display: none;
+  }
+
+  .subbar-inner {
+    width: 100%;
+    max-width: 1120px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .server-open-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 28px;
+  }
+
+  .server-label {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  /* Fixed-height Double-Click Box (Zero vertical jump on edit) */
+  .dbl-box {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 10px;
+    height: 28px;
+    cursor: text;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dbl-box:hover {
+    border-color: var(--border-hover);
+  }
+
+  .dbl-box.editing {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .dbl-display {
+    display: block;
+    width: 100%;
+    line-height: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+  }
+
+  .dbl-display.placeholder {
+    color: var(--text-muted);
+  }
+
+  .dbl-input {
+    display: none;
+    width: 100%;
+    height: 26px;
+    line-height: 26px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    padding: 0;
+    margin: 0;
+  }
+
+  .dbl-box.editing .dbl-display {
+    display: none;
+  }
+
+  .dbl-box.editing .dbl-input {
+    display: block;
+  }
+
+  .server-time-box {
+    width: 78px;
+    height: 28px;
+    flex-shrink: 0;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .server-time-box .dbl-display,
+  .server-time-box .dbl-input {
+    text-align: center;
+  }
+
+  .live-clock {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  /* Settlement Filter Header Bar */
+  .filter-bar {
+    flex-shrink: 0;
+    background: var(--bg-subbar);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+  }
+
+  .filter-bar.visible {
+    display: flex;
+  }
+
+  .filter-grid {
+    width: 100%;
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .filter-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    height: 30px;
+    padding: 0 10px;
+    transition: border-color 0.15s ease;
+  }
+
+  .filter-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .filter-field-label {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .filter-field input {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+
+  .filter-field input::placeholder {
+    color: var(--text-muted);
+  }
+
+  /* =========================================================
+     BUTTONS & 5-SECOND WATER-FILL HOLD EFFECT
+     ========================================================= */
+  .btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-btn);
+    color: var(--text);
+    border-radius: var(--radius-btn);
+    padding: 0 12px;
+    height: 28px;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-btn-hover);
+    border-color: var(--border-hover);
+  }
+
+  .btn:disabled {
+    opacity: 0.34;
+    cursor: not-allowed;
+  }
+
+  .btn-label {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Water-fill progress layer (Left -> Right) */
+  .water-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg, var(--water-fill) 0%, var(--water-edge) 100%);
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .water-fill::after {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -4px;
+    width: 10px;
+    height: 180%;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 45%;
+    animation: waterWave 0.9s linear infinite;
+    opacity: 0;
+  }
+
+  .holding .water-fill::after {
+    opacity: 1;
+  }
+
+  @keyframes waterWave {
+    0%   { transform: translateY(-6%) rotate(0deg); }
+    50%  { transform: translateY(6%) rotate(180deg); }
+    100% { transform: translateY(-6%) rotate(360deg); }
+  }
+
+  /* =========================================================
+     SCROLLABLE WORKSPACE + AUTO-HIDE SLIM SCROLLBAR
+     ========================================================= */
+  .view-container {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view-pane {
+    display: none;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 20px 84px;
+    scrollbar-gutter: stable;
+  }
+
+  .view-pane.active {
+    display: block;
+  }
+
+  .view-pane.settlement-pane {
+    padding-bottom: 165px;
+  }
+
+  .slim-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .slim-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .slim-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 99px;
+    transition: background-color 0.25s ease;
+  }
+
+  .slim-scroll.is-scrolling::-webkit-scrollbar-thumb,
+  .slim-scroll.scroll-hover::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+  }
+
+  .slim-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .slim-scroll.is-scrolling,
+  .slim-scroll.scroll-hover {
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+
+  .content-wrap {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  /* =========================================================
+     SCHEDULE: SLIM CARD LIST (4안 기반 수정)
+     ========================================================= */
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap);
+  }
+
+  .boss-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    position: relative;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .boss-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+  }
+
+  /* Grade Colors for circular dot */
+  .grade-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  .grade-dot[data-grade="mythic"] { background: var(--grade-mythic); }
+  .grade-dot[data-grade="legend"] { background: var(--grade-legend); }
+  .grade-dot[data-grade="heroic"] { background: var(--grade-heroic); }
+  .grade-dot[data-grade="rare"]   { background: var(--grade-rare); }
+
+  /* Main Slim Row:
+     - Left toggle zone (region + boss identity + time) is clickable to expand/collapse
+     - Gaps reduced 50% (5px)
+     - Vertical padding 5px (50% of previous 10px) around 32px Cut/Miss buttons
+     - Right padding 5px to match top/bottom padding for the gear button */
+  .boss-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 104px 30px;
+    align-items: center;
+    gap: 5px;
+    padding: var(--card-py) var(--card-py) var(--card-py) 10px;
+  }
+
+  .row-toggle-zone {
+    display: grid;
+    grid-template-columns: minmax(118px, 1fr) minmax(150px, 1.25fr) minmax(152px, 1fr);
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    min-width: 0;
+    padding-right: 2px;
+  }
+
+  /* Region Box */
+  .region-box {
+    width: 100%;
+    height: 28px;
+    padding: 0 7px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+  }
+
+  .region-box:hover {
+    background: var(--bg-input);
+    border-color: var(--border);
+  }
+
+  .region-box.editing {
+    background: var(--bg-input);
+    color: var(--text);
+    cursor: text;
+  }
+
+  /* Boss Identity: Circular Dot + Name + Prob (no parentheses) + Registered Item Count Badge */
+  .boss-identity {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .boss-name {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spawn-prob {
+    flex-shrink: 0;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .item-count-badge {
+    flex-shrink: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  /* Next Spawn Time + Remaining */
+  .time-block {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .next-time {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .remain-pill {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: var(--radius-btn);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    min-width: 74px;
+    text-align: center;
+  }
+
+  .remain-pill.soon-5m {
+    color: var(--warn-5m);
+    border-color: rgba(245, 158, 11, 0.44);
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .remain-pill.soon-1m {
+    color: var(--warn-1m);
+    border-color: rgba(244, 63, 94, 0.50);
+    background: rgba(244, 63, 94, 0.15);
+  }
+
+  .remain-pill.overdue {
+    color: var(--ok-green);
+    border-color: var(--ok-green-border);
+    background: var(--ok-green-bg);
+  }
+
+  /* Cut / Miss Buttons: Width 2x (72px), Height 1.2x (32px) */
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-cut {
+    min-width: 72px;
+    height: 32px;
+    padding: 0 18px;
+    background: var(--btn-cut-bg);
+    border-color: var(--btn-cut-border);
+    color: var(--btn-cut-text);
+    font-weight: 600;
+  }
+
+  .btn-cut:hover:not(:disabled) {
+    filter: brightness(1.12);
+    background: var(--btn-cut-bg);
+    border-color: var(--btn-cut-border);
+  }
+
+  .btn-miss {
+    min-width: 72px;
+    height: 32px;
+    padding: 0 14px;
+    background: var(--btn-miss-bg);
+    border-color: var(--btn-miss-border);
+    color: var(--btn-miss-text);
+    font-weight: 500;
+  }
+
+  .btn-miss:hover:not(:disabled) {
+    filter: brightness(1.12);
+    background: var(--btn-miss-bg);
+    border-color: var(--btn-miss-border);
+  }
+
+  .miss-count {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--warn-5m);
+    margin-left: 2px;
+  }
+
+  /* Direct Time Input: Dead-center vertical alignment */
+  .direct-time-wrap {
+    display: flex;
+    align-items: center;
+    height: 32px;
+  }
+
+  .direct-time-input {
+    width: 100%;
+    height: 32px;
+    line-height: 1;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 8px 1px;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .direct-time-input::placeholder {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    line-height: 1;
+  }
+
+  .direct-time-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  /* Gear Button: Right margin matches top/bottom 5px padding */
+  .gear-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-btn);
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .boss-card:hover .gear-btn,
+  .boss-card:focus-within .gear-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .gear-btn:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  /* =========================================================
+     EXPANDABLE DRAWER (Symmetric Fade + Expand/Collapse Speed)
+     ========================================================= */
+  .card-drawer-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.28s var(--drawer-ease),
+      opacity 0.28s var(--drawer-ease);
+  }
+
+  .boss-card.expanded .card-drawer-wrap {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .card-drawer-inner {
+    overflow: hidden;
+  }
+
+  .card-drawer {
+    background: var(--bg-drawer);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .drawer-item-row {
+    display: grid;
+    grid-template-columns: 54px minmax(180px, 1.15fr) minmax(135px, 0.8fr) minmax(200px, 1.5fr) 54px;
+    gap: 10px;
+    align-items: end;
+  }
+
+  .drawer-item-row + .drawer-item-row {
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* 54x54 Thumbnail: Exact height of Label (15px) + gap (5px) + Input (34px) = 54px */
+  .item-thumb-sm {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .drawer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: 15px;
+    height: 15px;
+  }
+
+  .drawer-dbl {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+  }
+
+  .drawer-dbl .dbl-display,
+  .drawer-dbl .dbl-input {
+    height: 32px;
+    line-height: 32px;
+  }
+
+  .btn-item-act {
+    height: 34px;
+    padding: 0 8px;
+    font-size: var(--fs-xs);
+  }
+
+  .btn-item-del {
+    height: 34px;
+    padding: 0 8px;
+    font-size: var(--fs-xs);
+    color: #FB7185;
+    border-color: rgba(244, 63, 94, 0.28);
+    background: rgba(244, 63, 94, 0.08);
+  }
+
+  .btn-item-del:hover {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: rgba(244, 63, 94, 0.50);
+  }
+
+  /* =========================================================
+     GLOBAL PORTAL AUTOCOMPLETE DROPDOWN
+     ========================================================= */
+  .ac-portal {
+    position: fixed;
+    background: var(--bg-header);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-btn);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    max-height: 210px;
+    overflow-y: auto;
+    z-index: 200;
+    display: none;
+  }
+
+  .ac-portal.open {
+    display: block;
+  }
+
+  .ac-item {
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ac-item:last-child {
+    border-bottom: none;
+  }
+
+  .ac-item:hover,
+  .ac-item.active {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  /* =========================================================
+     BOTTOM GHOST ADD-CARD ZONE (5-Second Hold + Water Fill)
+     ========================================================= */
+  .add-zone {
+    margin-top: var(--card-gap);
+    height: 44px;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .add-ghost {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 1px dashed var(--border-hover);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.25s ease, background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .add-zone:hover .add-ghost,
+  .add-zone.holding .add-ghost {
+    opacity: 1;
+  }
+
+  .add-zone:hover .add-ghost {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* =========================================================
+     SETTLEMENT (정산) MENU (2-Line Compact Slim Cards)
+     ========================================================= */
+  .settle-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .settle-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+  }
+
+  /* Only dim info columns on done, NOT the green 완료됨 button */
+  .settle-card.done .settle-dim {
+    opacity: 0.58;
+  }
+
+  /* Compact horizontal spacing:
+     - Boss name <-> Photo gap reduced 50% (6px)
+     - Item name <-> Diamond gap reduced to 30% (10px inline)
+     - Memo on 2nd line stretching to 정산완료 button */
+  .settle-row {
+    display: grid;
+    grid-template-columns: 144px minmax(112px, 148px) 58px minmax(0, 1fr) 88px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+  }
+
+  .settle-boss-photo-gap {
+    display: contents;
+  }
+
+  .settle-time {
+    font-size: var(--fs-sm);
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  .settle-boss-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding-right: 0;
+    margin-right: -4px;
+  }
+
+  .settle-boss {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 58x58 Thumbnail (~1/4 area of 128x128, exact match to 2-line height) */
+  .item-thumb-settle {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .settle-main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .settle-top-line {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .settle-item-name {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settle-amount {
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .settle-memo-box {
+    width: 100%;
+    height: 28px;
+  }
+
+  .btn-settled {
+    height: 34px;
+    width: 100%;
+    padding: 0 10px;
+    font-weight: 600;
+  }
+
+  /* Vivid green stays bright (opacity 1) when completed */
+  .settle-card.done .btn-settled {
+    opacity: 1;
+    background: var(--ok-green-bg);
+    border-color: var(--ok-green-border);
+    color: var(--ok-green);
+  }
+
+  .empty-state {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-card);
+  }
+
+  /* =========================================================
+     SETTLEMENT BOTTOM OVERLAY + OUTSIDE KEBAB BUTTON
+     2-Stage Close (Down -> Narrow & Fade into Kebab)
+     2-Stage Open  (Fade & Widen from Kebab -> Open Upward)
+     ========================================================= */
+  .settle-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .settle-dock.visible {
+    display: flex;
+  }
+
+  html[data-theme="spreadsheet"] .settle-dock {
+    left: calc(50% + 23px);
+  }
+
+  /* Outside Kebab Button */
+  .kebab-btn {
+    pointer-events: auto;
+    width: 56px;
+    height: 28px;
+    border-radius: 99px;
+    border: 1px solid var(--border-hover);
+    background: var(--overlay-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .kebab-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .kebab-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Overlay Window Panel */
+  .settle-panel {
+    pointer-events: auto;
+    width: min(1040px, calc(100vw - 120px));
+    height: 64px;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-hover);
+    border-radius: calc(var(--radius-card) + 2px);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.44);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    opacity: 1;
+    transform-origin: bottom center;
+    transition:
+      height 0.22s var(--drawer-ease),
+      width 0.22s var(--drawer-ease),
+      opacity 0.22s ease,
+      transform 0.22s var(--drawer-ease),
+      border-color 0.22s ease;
+  }
+
+  .settle-panel-inner {
+    width: 100%;
+    min-width: 680px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    opacity: 1;
+    transition: opacity 0.16s ease;
+  }
+
+  /* Phase 1 Close: collapse downward to slim strip */
+  .settle-panel.phase-down {
+    height: 12px;
+    transform: translateY(4px);
+  }
+
+  .settle-panel.phase-down .settle-panel-inner {
+    opacity: 0;
+  }
+
+  /* Phase 2 Close: narrow width & fade into kebab button */
+  .settle-panel.phase-merge {
+    height: 12px;
+    width: 56px;
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+
+  .settle-panel.phase-merge .settle-panel-inner {
+    opacity: 0;
+  }
+
+  .settle-panel.is-hidden {
+    display: none;
+  }
+
+  /* Date Picker Buttons (No selectable YYYY-MM-DD highlight inside button) */
+  .date-range-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .date-picker-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 12px;
+    height: 34px;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .date-picker-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .date-native-hidden {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    color-scheme: dark;
+  }
+
+  html[data-theme="spreadsheet"] .date-native-hidden {
+    color-scheme: light;
+  }
+
+  /* Doubled brightness metrics */
+  .summary-metrics {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .metric-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .metric-label {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--metric-label-bright);
+  }
+
+  .metric-value {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--metric-value-bright);
+  }
+
+  .metric-value.accent {
+    color: var(--metric-accent-bright);
+  }
+
+  /* =========================================================
+     SETTINGS (환경설정) MENU
+     ========================================================= */
+  .settings-wrap {
+    max-width: 760px;
+    margin: 4px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .setting-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .setting-row:last-child {
+    border-bottom: none;
+  }
+
+  .setting-title {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .setting-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toggle-switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-input);
+    border: 1px solid var(--border-hover);
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-sub);
+    transition: transform 0.2s var(--ease), background-color 0.2s ease;
+  }
+
+  .toggle-switch input:checked + .toggle-track {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .toggle-switch input:checked + .toggle-track::after {
+    transform: translateX(18px);
+    background: var(--accent-text);
+  }
+
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 5px 12px;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    border-radius: calc(var(--radius-btn) - 1px);
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .chip-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-sub);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .chip-toggle.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .win-toast-preview {
+    padding: 14px 18px;
+    background: var(--bg-drawer);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .win-toast-card {
+    width: 344px;
+    max-width: 100%;
+    background: rgba(24, 27, 36, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    color: #F3F4F6;
+  }
+
+  .win-toast-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .win-toast-icon img {
+    width: 38px;
+    height: 38px;
+    display: block;
+  }
+
+  .win-toast-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .win-toast-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+  }
+
+  .win-toast-line {
+    font-size: 12px;
+    color: #CBD5E1;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .win-toast-line.sub {
+    color: #94A3B8;
+  }
+
+  .toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 70px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 120;
+    pointer-events: none;
+  }
+
+  .toast-popup {
+    pointer-events: auto;
+    animation: toastIn 0.26s var(--ease) forwards;
+  }
+
+  .toast-popup.closing {
+    animation: toastOut 0.22s ease forwards;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateX(0); }
+    to   { opacity: 0; transform: translateX(24px); }
+  }
+
+  /* =========================================================
+     GLASSMORPHISM BOSS SETTINGS MODAL (Fade In / Out)
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.54);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 110;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0.24s ease;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .modal-glass {
+    width: 400px;
+    max-width: calc(100% - 32px);
+    background: var(--modal-bg);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--modal-border);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    padding: 20px;
+    transform: scale(0.96);
+    opacity: 0;
+    transition: opacity 0.24s ease, transform 0.24s var(--ease);
+  }
+
+  .modal-backdrop.open .modal-glass {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .modal-header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .modal-title {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modal-input {
+    height: 34px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    padding: 0 10px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .modal-input:focus {
+    border-color: var(--accent);
+  }
+
+  .grade-radios {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .grade-radio-label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .grade-radio-label input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .grade-radio-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-sub);
+    transition: all 0.15s ease;
+  }
+
+  .grade-radio-label input:checked + .grade-radio-pill {
+    color: var(--text);
+    font-weight: 700;
+    border-color: var(--radio-color);
+    background: color-mix(in srgb, var(--radio-color) 16%, transparent);
+  }
+
+  .modal-actions {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .modal-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    padding: 0 16px;
+    height: 32px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.36);
+    color: #FB7185;
+    padding: 0 14px;
+    height: 32px;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(244, 63, 94, 0.55);
+  }
+
+  /* =========================================================
+     BOTTOM-RIGHT SCROLL TO TOP OVERLAY BUTTON
+     ========================================================= */
+  .scroll-top-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-hover);
+    background: var(--overlay-bg);
+    backdrop-filter: blur(12px);
+    color: var(--text-sub);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+    z-index: 60;
+    opacity: 0.76;
+    transition: opacity 0.2s ease, transform 0.2s var(--ease), border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .scroll-top-btn:hover {
+    opacity: 1;
+    color: var(--text);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+
+<!-- GOOGLE SHEETS 100% REPLICA BACKGROUND (Visible in Spreadsheet Theme across ALL menus) -->
+<div class="gs-backdrop" id="gsBackdrop" aria-hidden="true">
+  <div class="gs-top-chrome">
+    <div class="gs-header-row">
+      <!-- Authentic Google Sheets Icon -->
+      <div class="gs-sheet-icon">
+        <svg width="30" height="30" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="3" width="28" height="30" rx="4" fill="#0F9D58"/>
+          <path d="M23 3 L32 12 L25 12 C23.9 12 23 11.1 23 10 Z" fill="#87CEAC"/>
+          <rect x="9" y="15" width="18" height="12" rx="1" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+          <line x1="9" y1="21" x2="27" y2="21" stroke="#FFFFFF" stroke-width="1.6"/>
+          <line x1="16" y1="15" x2="16" y2="27" stroke="#FFFFFF" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <div class="gs-title-block">
+        <div class="gs-title-line">
+          <span class="gs-doc-title">제목 없는 스프레드시트</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </div>
+        <div class="gs-menu-line">
+          <span>파일</span>
+          <span>수정</span>
+          <span>보기</span>
+          <span>삽입</span>
+          <span>서식</span>
+          <span>데이터</span>
+          <span>도구</span>
+          <span>Gemini</span>
+          <span>확장 프로그램</span>
+          <span>도움말</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="gs-toolbar-wrap">
+      <div class="gs-toolbar-pill">
+        <!-- Search -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+        <!-- Undo / Redo -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg>
+        <!-- Print -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <!-- Paint format -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8"><rect x="3" y="3" width="14" height="6" rx="1"></rect><path d="M17 6h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-7v4"></path><rect x="10" y="15" width="4" height="6" rx="1"></rect></svg>
+        <!-- 100% -->
+        <span class="gs-tb-item">100% <svg width="10" height="10" viewBox="0 0 24 24" fill="#444746"><polygon points="6 9 18 9 12 15"></polygon></svg></span>
+        <span class="gs-tb-sep"></span>
+        <!-- Currency / Percent / Decimals / 123 -->
+        <span class="gs-tb-item">₩</span>
+        <span class="gs-tb-item">%</span>
+        <span class="gs-tb-item" style="font-size:11.5px">.0←</span>
+        <span class="gs-tb-item" style="font-size:11.5px">.00→</span>
+        <span class="gs-tb-item" style="font-size:12px">123</span>
+        <span class="gs-tb-sep"></span>
+        <!-- Font -->
+        <span class="gs-tb-item" style="gap:10px">기본값 ... <svg width="10" height="10" viewBox="0 0 24 24" fill="#444746"><polygon points="6 9 18 9 12 15"></polygon></svg></span>
+        <span class="gs-tb-sep"></span>
+        <!-- Font Size -->
+        <span class="gs-tb-item">−</span>
+        <span class="gs-tb-sizebox">10</span>
+        <span class="gs-tb-item">+</span>
+        <span class="gs-tb-sep"></span>
+        <!-- B I S A -->
+        <span class="gs-tb-item" style="font-weight:700;font-size:14px">B</span>
+        <span class="gs-tb-item" style="font-style:italic;font-family:Georgia,serif;font-size:14px">I</span>
+        <span class="gs-tb-item" style="text-decoration:line-through;font-size:14px">S</span>
+        <span class="gs-tb-a">A</span>
+        <span class="gs-tb-sep"></span>
+        <!-- Fill / Borders / Merge -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"></path><path d="M20 14s2 2.2 2 3.5a2 2 0 0 1-4 0c0-1.3 2-3.5 2-3.5z" fill="#444746"></path></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8"><rect x="3" y="3" width="18" height="18"></rect><line x1="12" y1="3" x2="12" y2="21"></line><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9AA0A6" stroke-width="1.8"><rect x="3" y="4" width="18" height="16"></rect><path d="M8 12h8M11 9l-3 3 3 3M13 9l3 3-3 3"></path></svg>
+        <span class="gs-tb-sep"></span>
+        <!-- Vertical 3 dots -->
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#444746"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
+      </div>
+    </div>
+
+    <div class="gs-formula-bar">
+      <div class="gs-name-box">
+        <span>A1</span>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="#444746"><polygon points="6 9 18 9 12 15"></polygon></svg>
+      </div>
+      <div class="gs-fx">fx</div>
+    </div>
+  </div>
+
+  <div class="gs-grid-area">
+    <div class="gs-col-header-row" id="gsColHeader"></div>
+    <div class="gs-body-grid">
+      <div class="gs-row-numbers" id="gsRowNumbers"></div>
+      <div class="gs-cells-canvas">
+        <div class="gs-active-a1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div class="app-shell">
+
+  <!-- TOP NAVIGATION (ONLY 스케줄 / 정산 / 환경설정) -->
+  <header class="top-nav">
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="schedule" role="tab">스케줄</button>
+      <button class="nav-tab" data-tab="settlement" role="tab">
+        정산
+        <span class="nav-badge tabular" id="settleCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-tab="settings" role="tab">환경설정</button>
+    </nav>
+  </header>
+
+  <!-- SERVER OPEN TIME BAR (Schedule Menu ONLY, 50% opacity -> 100% hover fade, 5s Hold Reset) -->
+  <div class="server-bar" id="serverBar">
+    <div class="subbar-inner">
+      <div class="server-open-group">
+        <span class="server-label">서버 오픈 시간</span>
+        <div class="dbl-box server-time-box" id="serverTimeBox" title="더블클릭 입력">
+          <span class="dbl-display tabular" id="serverTimeDisplay">05:00</span>
+          <input class="dbl-input tabular" id="serverTimeInput" type="text" maxlength="5" value="05:00" placeholder="00:00">
+        </div>
+        <button class="btn" id="resetScheduleBtn" type="button" title="5초간 유지 시 초기화">
+          <span class="water-fill" id="resetWaterFill"></span>
+          <span class="btn-label">초기화</span>
+        </button>
+      </div>
+      <div class="live-clock tabular" id="liveClock">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- SETTLEMENT FILTER HEADER BAR (Settlement Menu ONLY) -->
+  <div class="filter-bar" id="settlementFilterBar">
+    <div class="filter-grid">
+      <div class="filter-field">
+        <span class="filter-field-label">보스 이름</span>
+        <input type="text" id="filterBoss" placeholder="검색 / 선택" autocomplete="off">
+      </div>
+      <div class="filter-field">
+        <span class="filter-field-label">아이템 이름</span>
+        <input type="text" id="filterItem" placeholder="검색 / 선택" autocomplete="off">
+      </div>
+      <div class="filter-field">
+        <span class="filter-field-label">참여자</span>
+        <input type="text" id="filterParticipant" placeholder="검색 / 선택" autocomplete="off">
+      </div>
+      <button class="btn" type="button" id="clearFiltersBtn">초기화</button>
+    </div>
+  </div>
+
+  <!-- MAIN VIEWS -->
+  <main class="view-container">
+
+    <!-- 1. 스케줄 -->
+    <section class="view-pane slim-scroll active" id="view-schedule">
+      <div class="content-wrap">
+        <div class="card-list" id="scheduleList"></div>
+        <div class="add-zone" id="addBossZone" title="5초간 유지 시 추가">
+          <div class="add-ghost">
+            <span class="water-fill" id="addWaterFill"></span>
+            <span class="btn-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>새 보스 추가</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 정산 -->
+    <section class="view-pane settlement-pane slim-scroll" id="view-settlement">
+      <div class="content-wrap">
+        <div class="card-list" id="settlementList"></div>
+      </div>
+    </section>
+
+    <!-- 3. 환경설정 -->
+    <section class="view-pane slim-scroll" id="view-settings">
+      <div class="settings-wrap">
+
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-title">등장 알림 (윈도우 팝업)</span>
+            <div class="setting-control">
+              <button class="chip-toggle active" type="button" data-alert-min="1">1분</button>
+              <button class="chip-toggle" type="button" data-alert-min="2">2분</button>
+              <button class="chip-toggle" type="button" data-alert-min="3">3분</button>
+              <button class="chip-toggle active" type="button" data-alert-min="5">5분</button>
+              <button class="btn" type="button" id="testAlertBtn">미리보기</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">알림 표시 내용</span>
+            <div class="setting-control">
+              <div class="seg-group" id="alertContentSeg">
+                <button class="seg-btn" type="button" data-val="remain">남은시간</button>
+                <button class="seg-btn active" type="button" data-val="full">남은시간 + 보스이름(젠확률)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 알림 미리보기 (아이콘, 타이틀, 2줄 내용) -->
+          <div class="win-toast-preview">
+            <div class="win-toast-card">
+              <div class="win-toast-icon"><img id="previewWinIcon" alt=""></div>
+              <div class="win-toast-text">
+                <div class="win-toast-title">BOSS TIME</div>
+                <div class="win-toast-line" id="previewLine1">오르펜 100% · 05:00 남음</div>
+                <div class="win-toast-line sub" id="previewLine2">포자의 바다 · 18:40:00 등장 예정</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">알림 소리</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="soundToggle" checked>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">음성 알림</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voiceToggle">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-title">글자 크기</span>
+            <div class="seg-group" id="fontSizeSeg">
+              <button class="seg-btn" type="button" data-val="sm">작게</button>
+              <button class="seg-btn active" type="button" data-val="md">보통</button>
+              <button class="seg-btn" type="button" data-val="lg">크게</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-title">테마 설정</span>
+            <div class="seg-group" id="themeSeg">
+              <button class="seg-btn active" type="button" data-val="dark">다크모드</button>
+              <button class="seg-btn" type="button" data-val="spreadsheet">스프레드시트</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- SETTLEMENT BOTTOM OVERLAY DOCK (Outside Kebab Button + 2-Stage Morphing Panel) -->
+<div class="settle-dock" id="settleDock">
+  <button class="kebab-btn" type="button" id="kebabBtn" aria-label="정산 요약 열기/닫기">
+    <span class="kebab-dot"></span>
+    <span class="kebab-dot"></span>
+    <span class="kebab-dot"></span>
+  </button>
+
+  <div class="settle-panel" id="settlePanel">
+    <div class="settle-panel-inner">
+      <div class="date-range-group">
+        <button class="date-picker-btn" type="button" id="startDateBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="tabular" id="dateStartText">2026-12-18</span>
+          <input class="date-native-hidden" type="date" id="dateStart" tabindex="-1">
+        </button>
+
+        <span style="color: var(--metric-label-bright)">~</span>
+
+        <button class="date-picker-btn" type="button" id="endDateBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="tabular" id="dateEndText">2026-12-25</span>
+          <input class="date-native-hidden" type="date" id="dateEnd" tabindex="-1">
+        </button>
+      </div>
+
+      <div class="summary-metrics tabular">
+        <div class="metric-item">
+          <span class="metric-label">건수</span>
+          <span class="metric-value" id="sumCount">0건</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">미정산</span>
+          <span class="metric-value" id="sumPending">0</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">기간 정산 합계</span>
+          <span class="metric-value accent" id="sumTotal">0 다이아</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOSS SETTINGS GLASSMORPHISM MODAL -->
+<div class="modal-backdrop" id="bossModal">
+  <div class="modal-glass" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <span class="modal-title">보스 설정</span>
+    </div>
+    <div class="modal-form">
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label class="field-label" for="mBossName">보스 이름</label>
+          <input class="modal-input" id="mBossName" type="text" placeholder="보스명">
+        </div>
+        <div class="modal-field">
+          <label class="field-label" for="mBossProb">젠 확률 (%)</label>
+          <input class="modal-input tabular" id="mBossProb" type="number" min="1" max="100" placeholder="100">
+        </div>
+      </div>
+
+      <div class="modal-field">
+        <span class="field-label">보스 등급</span>
+        <div class="grade-radios">
+          <label class="grade-radio-label" style="--radio-color: var(--grade-mythic)">
+            <input type="radio" name="mGrade" value="mythic">
+            <span class="grade-radio-pill"><span class="grade-dot" data-grade="mythic"></span>신화</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-legend)">
+            <input type="radio" name="mGrade" value="legend">
+            <span class="grade-radio-pill"><span class="grade-dot" data-grade="legend"></span>전설</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-heroic)">
+            <input type="radio" name="mGrade" value="heroic">
+            <span class="grade-radio-pill"><span class="grade-dot" data-grade="heroic"></span>영웅</span>
+          </label>
+          <label class="grade-radio-label" style="--radio-color: var(--grade-rare)">
+            <input type="radio" name="mGrade" value="rare">
+            <span class="grade-radio-pill"><span class="grade-dot" data-grade="rare"></span>희귀</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-row-2">
+        <div class="modal-field">
+          <label class="field-label" for="mInitialDelay">최초 등장시간 (HH:MM)</label>
+          <input class="modal-input tabular" id="mInitialDelay" type="text" maxlength="5" placeholder="00:00">
+        </div>
+        <div class="modal-field">
+          <label class="field-label" for="mRespawnTime">보스 젠 시간 (HH:MM)</label>
+          <input class="modal-input tabular" id="mRespawnTime" type="text" maxlength="5" placeholder="04:00">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" type="button" id="mDeleteBtn">삭제</button>
+      <div class="modal-actions-right">
+        <button class="btn" type="button" id="mCancelBtn" style="height:32px">취소</button>
+        <button class="btn btn-primary" type="button" id="mConfirmBtn">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GLOBAL AUTOCOMPLETE PORTAL -->
+<div class="ac-portal" id="acPortal"></div>
+
+<!-- FALLBACK TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- SCROLL TO TOP OVERLAY BUTTON -->
+<button class="scroll-top-btn" id="scrollTopBtn" type="button" aria-label="맨 위로">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 15 12 9 6 15"></polyline>
+  </svg>
+</button>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     BUILD GOOGLE SHEETS BACKGROUND CELLS (A-Z, 1-60)
+     ========================================================= */
+  (function initGoogleSheetsGrid() {
+    const colRow = document.getElementById('gsColHeader');
+    const rowCol = document.getElementById('gsRowNumbers');
+    let colHtml = '<div class="gs-corner"></div>';
+    for (let i = 0; i < 26; i++) {
+      const ch = String.fromCharCode(65 + i);
+      colHtml += `<div class="gs-col-cell${i === 0 ? ' active-col' : ''}">${ch}</div>`;
+    }
+    colRow.innerHTML = colHtml;
+
+    let rowHtml = '';
+    for (let r = 1; r <= 65; r++) {
+      rowHtml += `<div class="gs-row-num${r === 1 ? ' active-row' : ''}">${r}</div>`;
+    }
+    rowCol.innerHTML = rowHtml;
+  })();
+
+  /* =========================================================
+     WINDOWS NOTIFICATION BINARY PNG GENERATOR (Real Binary Blob/DataURL)
+     ========================================================= */
+  function createWindowsBinaryIconDataURL() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1C2232';
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 64, 64, 12);
+      ctx.fill();
+    } else {
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    ctx.strokeStyle = '#818CF8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 56, 56);
+    ctx.strokeStyle = '#C7D2FE';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(32, 32, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(32, 22);
+    ctx.lineTo(32, 33);
+    ctx.lineTo(40, 37);
+    ctx.stroke();
+    return c.toDataURL('image/png');
+  }
+
+  const WIN_NOTIFICATION_ICON_BIN = createWindowsBinaryIconDataURL();
+  document.getElementById('previewWinIcon').src = WIN_NOTIFICATION_ICON_BIN;
+
+  /* =========================================================
+     ITEM CATALOG & VECTOR ARTWORK GENERATOR
+     ========================================================= */
+  const ITEM_CATALOG = [
+    { name: '오르펜의 귀걸이', grade: 'legend', kind: 'accessory' },
+    { name: '여왕개미의 반지', grade: 'legend', kind: 'accessory' },
+    { name: '코어의 반지', grade: 'legend', kind: 'accessory' },
+    { name: '자켄의 영혼 귀걸이', grade: 'mythic', kind: 'accessory' },
+    { name: '드래곤 슬레이어', grade: 'mythic', kind: 'weapon' },
+    { name: '인페르노 마스터', grade: 'legend', kind: 'weapon' },
+    { name: '데몬 슬레이어', grade: 'heroic', kind: 'weapon' },
+    { name: '임페리얼 크루세이더 흉갑', grade: 'legend', kind: 'armor' },
+    { name: '아르카나 로브', grade: 'heroic', kind: 'armor' },
+    { name: '마제스틱 플레이트 아머', grade: 'heroic', kind: 'armor' },
+    { name: '스킬북 (임팩트 배리어)', grade: 'mythic', kind: 'book' },
+    { name: '스킬북 (홀리 라이트)', grade: 'legend', kind: 'book' },
+    { name: '스킬북 (다크니스)', grade: 'heroic', kind: 'book' },
+    { name: '마력이 깃든 잉크 (전설)', grade: 'legend', kind: 'material' },
+    { name: '영웅 제작 레시피', grade: 'heroic', kind: 'material' },
+    { name: '축복받은 무기 강화 주문서', grade: 'rare', kind: 'material' }
+  ];
+
+  const GRADE_META = {
+    mythic: { label: '신화', color: '#EAB308', bg: '#2B220B' },
+    legend: { label: '전설', color: '#A855F7', bg: '#221330' },
+    heroic: { label: '영웅', color: '#EF4444', bg: '#2B1215' },
+    rare:   { label: '희귀', color: '#3B82F6', bg: '#101D33' }
+  };
+
+  let svgSeq = 0;
+
+  function getItemArtSVG(itemName, size = 54) {
+    const found = ITEM_CATALOG.find(i => i.name === itemName);
+    if (!itemName || !itemName.trim()) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect x="14" y="14" width="36" height="36" rx="5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>
+        <line x1="32" y1="24" x2="32" y2="40" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5"/>
+        <line x1="24" y1="32" x2="40" y2="32" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5"/>
+      </svg>`;
+    }
+
+    const grade = found ? found.grade : 'heroic';
+    const kind = found ? found.kind : 'material';
+    const gm = GRADE_META[grade] || GRADE_META.heroic;
+    const gid = `g_${grade}_${++svgSeq}`;
+
+    let shape = '';
+    if (kind === 'weapon') {
+      shape = `
+        <path d="M44 16 L48 20 L28 40 L24 36 Z" fill="${gm.color}" fill-opacity="0.88" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+        <path d="M21 34 L30 43" stroke="${gm.color}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M24 40 L17 47" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>`;
+    } else if (kind === 'accessory') {
+      shape = `
+        <circle cx="32" cy="35" r="12" fill="none" stroke="${gm.color}" stroke-width="3.6"/>
+        <polygon points="32,14 38,22 32,28 26,22" fill="${gm.color}" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1"/>`;
+    } else if (kind === 'armor') {
+      shape = `
+        <path d="M20 19 L27 16 L32 19 L37 16 L44 19 L47 28 L42 30 L40 46 L32 49 L24 46 L22 30 L17 28 Z"
+              fill="${gm.color}" fill-opacity="0.32" stroke="${gm.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    } else if (kind === 'book') {
+      shape = `
+        <rect x="19" y="15" width="26" height="34" rx="3" fill="${gm.color}" fill-opacity="0.28" stroke="${gm.color}" stroke-width="2"/>
+        <line x1="25" y1="15" x2="25" y2="49" stroke="${gm.color}" stroke-width="1.6"/>
+        <polygon points="35,25 39,32 35,39 31,32" fill="${gm.color}"/>`;
+    } else {
+      shape = `
+        <polygon points="32,14 46,24 42,45 22,45 18,24" fill="${gm.color}" fill-opacity="0.3" stroke="${gm.color}" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="32" cy="31" r="6" fill="${gm.color}"/>`;
+    }
+
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="${gid}" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="${gm.color}" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="${gm.bg}" stop-opacity="0.98"/>
+        </radialGradient>
+      </defs>
+      <rect width="64" height="64" fill="url(#${gid})"/>
+      <rect x="2" y="2" width="60" height="60" rx="4" fill="none" stroke="${gm.color}" stroke-opacity="0.6" stroke-width="1.5"/>
+      ${shape}
+    </svg>`;
+  }
+
+  /* =========================================================
+     STATE & SEED DATA
+     ========================================================= */
+  const now = Date.now();
+  const MIN = 60 * 1000;
+  const SEC = 1000;
+
+  let state = {
+    activeTab: 'schedule',
+    serverOpenTime: '05:00',
+    lastInteraction: now,
+    editingBossId: null,
+    filters: {
+      boss: '',
+      item: '',
+      participant: ''
+    },
+    settings: {
+      alertMins: { 1: true, 2: false, 3: false, 5: true },
+      alertContent: 'full',
+      sound: true,
+      voice: false,
+      fontSize: 'md',
+      theme: 'dark'
+    },
+    bosses: [
+      {
+        id: 'b1',
+        region: '포자의 바다',
+        name: '오르펜',
+        prob: 100,
+        grade: 'mythic',
+        initialDelayMin: 120,
+        respawnMin: 720,
+        lastCutAt: now - (720 * MIN - 55 * SEC),
+        nextSpawnAt: now + 55 * SEC,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: [
+          { id: 'bi1', name: '오르펜의 귀걸이', price: 18500, memo: '혈맹 1파티 / 거래소 등록' },
+          { id: 'bi2', name: '마력이 깃든 잉크 (전설)', price: 4200, memo: '혈맹 1파티 / 창고 보관' }
+        ]
+      },
+      {
+        id: 'b2',
+        region: '글루디오 / 개미굴',
+        name: '여왕개미',
+        prob: 70,
+        grade: 'legend',
+        initialDelayMin: 60,
+        respawnMin: 360,
+        lastCutAt: now - (360 * MIN - 4 * MIN - 18 * SEC),
+        nextSpawnAt: now + 4 * MIN + 18 * SEC,
+        actionLocked: false,
+        missCount: 2,
+        expanded: false,
+        alerted: {},
+        items: []
+      },
+      {
+        id: 'b3',
+        region: '크루마 탑 3층',
+        name: '코어 수스켑터',
+        prob: 100,
+        grade: 'legend',
+        initialDelayMin: 90,
+        respawnMin: 480,
+        lastCutAt: now - (480 * MIN - 14 * MIN - 5 * SEC),
+        nextSpawnAt: now + 14 * MIN + 5 * SEC,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: [
+          { id: 'bi3', name: '코어의 반지', price: 9200, memo: '전원 참여 / 분배 예정' }
+        ]
+      },
+      {
+        id: 'b4',
+        region: '기란 / 용의 계곡 북부',
+        name: '드래곤 비스트',
+        prob: 50,
+        grade: 'legend',
+        initialDelayMin: 180,
+        respawnMin: 600,
+        lastCutAt: now - (600 * MIN - 38 * MIN - 12 * SEC),
+        nextSpawnAt: now + 38 * MIN + 12 * SEC,
+        actionLocked: false,
+        missCount: 1,
+        expanded: false,
+        alerted: {},
+        items: []
+      },
+      {
+        id: 'b5',
+        region: '아덴 / 국립묘지',
+        name: '카브리오',
+        prob: 100,
+        grade: 'heroic',
+        initialDelayMin: 0,
+        respawnMin: 240,
+        lastCutAt: now - (240 * MIN - 62 * MIN - 40 * SEC),
+        nextSpawnAt: now + 62 * MIN + 40 * SEC,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: []
+      },
+      {
+        id: 'b6',
+        region: '오렌 / 상아탑 분화구',
+        name: '베히모스',
+        prob: 75,
+        grade: 'heroic',
+        initialDelayMin: 30,
+        respawnMin: 300,
+        lastCutAt: now - (300 * MIN - 95 * MIN - 8 * SEC),
+        nextSpawnAt: now + 95 * MIN + 8 * SEC,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: []
+      },
+      {
+        id: 'b7',
+        region: '악마의 섬',
+        name: '자켄',
+        prob: 100,
+        grade: 'mythic',
+        initialDelayMin: 240,
+        respawnMin: 960,
+        lastCutAt: now - (960 * MIN - 142 * MIN - 30 * SEC),
+        nextSpawnAt: now + 142 * MIN + 30 * SEC,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: []
+      },
+      {
+        id: 'b8',
+        region: '디온 / 약탈자의 야영지',
+        name: '브래카',
+        prob: 100,
+        grade: 'rare',
+        initialDelayMin: 0,
+        respawnMin: 180,
+        lastCutAt: now - (180 * MIN - 175 * MIN),
+        nextSpawnAt: now + 175 * MIN,
+        actionLocked: true,
+        missCount: 3,
+        expanded: false,
+        alerted: {},
+        items: []
+      }
+    ],
+    settlements: [
+      {
+        id: 's1',
+        killTime: now - 3 * 3600 * 1000,
+        bossName: '자켄',
+        grade: 'mythic',
+        itemName: '스킬북 (임팩트 배리어)',
+        amount: 34000,
+        memo: '혈맹 2파티 / 김전사, 박궁수, 이법사 / 거래소 판매 완료',
+        settled: false
+      },
+      {
+        id: 's2',
+        killTime: now - 7 * 3600 * 1000,
+        bossName: '드래곤 비스트',
+        grade: 'legend',
+        itemName: '임페리얼 크루세이더 흉갑',
+        amount: 14500,
+        memo: '김전사, 최힐러, 정단검 / 정산 대기',
+        settled: false
+      },
+      {
+        id: 's3',
+        killTime: now - 26 * 3600 * 1000,
+        bossName: '카브리오',
+        grade: 'heroic',
+        itemName: '데몬 슬레이어',
+        amount: 6800,
+        memo: '야간조 박궁수, 이법사 균등 분배',
+        settled: true
+      },
+      {
+        id: 's4',
+        killTime: now - 52 * 3600 * 1000,
+        bossName: '여왕개미',
+        grade: 'legend',
+        itemName: '여왕개미의 반지',
+        amount: 21000,
+        memo: '전원 참여 / 우편 정산 완료',
+        settled: true
+      }
+    ]
+  };
+
+  /* =========================================================
+     UTILITIES
+     ========================================================= */
+  const pad = n => String(Math.floor(Math.abs(n))).padStart(2, '0');
+
+  function formatHMS(ms) {
+    const d = new Date(ms);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDateTime(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDateISO(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function formatRemain(diffMs) {
+    const neg = diffMs < 0;
+    const totalSec = Math.floor(Math.abs(diffMs) / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${neg ? '-' : ''}${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+
+  function normalizeHHMM(raw, fallback = '00:00') {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return fallback;
+    let hh = 0, mm = 0;
+    if (digits.length <= 2) {
+      hh = parseInt(digits, 10);
+    } else if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    }
+    hh = Math.min(23, Math.max(0, isNaN(hh) ? 0 : hh));
+    mm = Math.min(59, Math.max(0, isNaN(mm) ? 0 : mm));
+    return `${pad(hh)}:${pad(mm)}`;
+  }
+
+  function normalizeDurationHHMM(raw, fallbackMin = 240) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return fallbackMin;
+    let hh = 0, mm = 0;
+    if (digits.length <= 2) hh = parseInt(digits, 10);
+    else if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    }
+    mm = Math.min(59, Math.max(0, isNaN(mm) ? 0 : mm));
+    hh = Math.max(0, isNaN(hh) ? 0 : hh);
+    return hh * 60 + mm;
+  }
+
+  function minutesToHHMM(totalMin) {
+    return `${pad(Math.floor(totalMin / 60))}:${pad(totalMin % 60)}`;
+  }
+
+  function parseDirectTimeToMs(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length < 3) return null;
+    let hh = 0, mm = 0, ss = 0;
+    if (digits.length === 3) {
+      hh = parseInt(digits.slice(0, 1), 10);
+      mm = parseInt(digits.slice(1, 3), 10);
+    } else if (digits.length === 4) {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+    } else {
+      hh = parseInt(digits.slice(0, 2), 10);
+      mm = parseInt(digits.slice(2, 4), 10);
+      ss = parseInt(digits.slice(4, 6), 10);
+    }
+    if (hh > 23 || mm > 59 || ss > 59) return null;
+    const d = new Date();
+    d.setHours(hh, mm, ss, 0);
+    return d.getTime();
+  }
+
+  function formatNumber(val) {
+    const n = Number(String(val || '').replace(/[^\d]/g, ''));
+    return n ? n.toLocaleString('ko-KR') : '';
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function touchInteraction() {
+    state.lastInteraction = Date.now();
+  }
+
+  function isEditingInsideCard() {
+    const el = document.activeElement;
+    return !!(el && (el.closest('#scheduleList') || el.closest('#settlementList')) && el.tagName === 'INPUT');
+  }
+
+  /* =========================================================
+     UNIFIED KEYBOARD AUTOCOMPLETE ENGINE (ArrowUp/Down + Tab/Enter)
+     Used by ALL autocomplete inputs globally
+     ========================================================= */
+  const acPortal = document.getElementById('acPortal');
+  let activeAC = null;
+
+  function closeAutocomplete() {
+    acPortal.classList.remove('open');
+    acPortal.innerHTML = '';
+    activeAC = null;
+  }
+
+  function attachAutocomplete(inputEl, getCandidates, onSelect) {
+    let selectedIdx = 0;
+    let currentList = [];
+
+    function positionPortal() {
+      const rect = inputEl.getBoundingClientRect();
+      acPortal.style.left = `${rect.left}px`;
+      acPortal.style.top = `${rect.bottom + 4}px`;
+      acPortal.style.width = `${Math.max(rect.width, 190)}px`;
+    }
+
+    function renderPortal() {
+      const q = (inputEl.value || '').trim().toLowerCase();
+      currentList = getCandidates(q);
+      if (!currentList.length) {
+        closeAutocomplete();
+        return;
+      }
+      if (selectedIdx >= currentList.length) selectedIdx = 0;
+      if (selectedIdx < 0) selectedIdx = currentList.length - 1;
+
+      positionPortal();
+      acPortal.innerHTML = currentList.map((entry, idx) => {
+        const dotHtml = entry.color ? `<span class="grade-dot" style="background:${entry.color}"></span>` : '';
+        return `<div class="ac-item${idx === selectedIdx ? ' active' : ''}" data-idx="${idx}">
+          <span>${escapeHtml(entry.label)}</span>
+          ${dotHtml}
+        </div>`;
+      }).join('');
+      acPortal.classList.add('open');
+      activeAC = { inputEl };
+
+      const activeRow = acPortal.querySelector('.ac-item.active');
+      if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+
+      acPortal.querySelectorAll('.ac-item').forEach(el => {
+        el.addEventListener('mousedown', ev => {
+          ev.preventDefault();
+          const chosen = currentList[Number(el.dataset.idx)];
+          if (chosen) commit(chosen.label);
+        });
+      });
+    }
+
+    function commit(value) {
+      inputEl.value = value;
+      closeAutocomplete();
+      onSelect(value);
+    }
+
+    inputEl.addEventListener('focus', () => {
+      selectedIdx = 0;
+      renderPortal();
+    });
+
+    inputEl.addEventListener('input', () => {
+      selectedIdx = 0;
+      renderPortal();
+    });
+
+    inputEl.addEventListener('keydown', e => {
+      const isOpen = acPortal.classList.contains('open') && activeAC && activeAC.inputEl === inputEl && currentList.length > 0;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!isOpen) { selectedIdx = 0; renderPortal(); return; }
+        selectedIdx = (selectedIdx + 1) % currentList.length;
+        renderPortal();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!isOpen) { selectedIdx = currentList.length - 1; renderPortal(); return; }
+        selectedIdx = (selectedIdx - 1 + currentList.length) % currentList.length;
+        renderPortal();
+      } else if (e.key === 'Tab' && isOpen) {
+        e.preventDefault();
+        const chosen = currentList[selectedIdx] || currentList[0];
+        if (chosen) commit(chosen.label);
+      } else if (e.key === 'Enter') {
+        if (isOpen) {
+          e.preventDefault();
+          const chosen = currentList[selectedIdx] || currentList[0];
+          if (chosen) commit(chosen.label);
+        } else {
+          onSelect(inputEl.value.trim());
+        }
+      } else if (e.key === 'Escape') {
+        closeAutocomplete();
+      }
+    });
+
+    inputEl.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (activeAC && activeAC.inputEl === inputEl) closeAutocomplete();
+      }, 120);
+    });
+  }
+
+  window.addEventListener('scroll', closeAutocomplete, true);
+  window.addEventListener('resize', closeAutocomplete);
+
+  /* =========================================================
+     5-SECOND HOLD WATER-FILL HELPER (Reset & Add Boss)
+     ========================================================= */
+  function attachHoldAction(el, waterEl, durationMs, onComplete) {
+    let rafId = null;
+    let startTime = 0;
+    let completed = false;
+
+    function cancel() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      el.classList.remove('holding');
+      waterEl.style.transition = 'width 0.28s ease';
+      waterEl.style.width = '0%';
+    }
+
+    function step(ts) {
+      const elapsed = ts - startTime;
+      const pct = Math.min(100, (elapsed / durationMs) * 100);
+      waterEl.style.width = `${pct}%`;
+      if (elapsed >= durationMs) {
+        completed = true;
+        rafId = null;
+        el.classList.remove('holding');
+        onComplete();
+        setTimeout(() => {
+          waterEl.style.transition = 'width 0.35s ease';
+          waterEl.style.width = '0%';
+        }, 160);
+      } else {
+        rafId = requestAnimationFrame(step);
+      }
+    }
+
+    function start(e) {
+      if (e.type === 'mousedown' && e.button !== 0) return;
+      completed = false;
+      startTime = performance.now();
+      waterEl.style.transition = 'none';
+      el.classList.add('holding');
+      rafId = requestAnimationFrame(step);
+    }
+
+    function end() {
+      if (!completed) cancel();
+    }
+
+    el.addEventListener('mousedown', start);
+    el.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('mouseup', end);
+    el.addEventListener('mouseleave', end);
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+  }
+
+  /* =========================================================
+     SOUND, VOICE & WINDOWS NATIVE NOTIFICATION
+     ========================================================= */
+  function playAlertTone() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
+    } catch (_) {}
+  }
+
+  function speakAlert(text) {
+    if (!state.settings.voice || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function buildAlertLines(boss, minutesLeft) {
+    const mStr = `${pad(minutesLeft)}:00 남음`;
+    if (state.settings.alertContent === 'remain') {
+      return {
+        line1: `다음 보스 등장까지 ${mStr}`,
+        line2: `${formatHMS(boss.nextSpawnAt)} 등장 예정`
+      };
+    }
+    return {
+      line1: `${boss.name} ${boss.prob}% · ${mStr}`,
+      line2: `${boss.region || '지역 미지정'} · ${formatHMS(boss.nextSpawnAt)} 등장 예정`
+    };
+  }
+
+  function showFallbackToast(line1, line2) {
+    const stack = document.getElementById('toastStack');
+    const card = document.createElement('div');
+    card.className = 'win-toast-card toast-popup';
+    card.innerHTML = `
+      <div class="win-toast-icon"><img src="${WIN_NOTIFICATION_ICON_BIN}" alt=""></div>
+      <div class="win-toast-text">
+        <div class="win-toast-title">BOSS TIME</div>
+        <div class="win-toast-line">${escapeHtml(line1)}</div>
+        <div class="win-toast-line sub">${escapeHtml(line2)}</div>
+      </div>`;
+    stack.appendChild(card);
+    setTimeout(() => {
+      card.classList.add('closing');
+      setTimeout(() => card.remove(), 240);
+    }, 4500);
+  }
+
+  function triggerWindowsNotification(boss, minutesLeft) {
+    const { line1, line2 } = buildAlertLines(boss, minutesLeft);
+
+    if (state.settings.sound) playAlertTone();
+    speakAlert(state.settings.alertContent === 'remain'
+      ? `다음 보스 등장 ${minutesLeft}분 전입니다.`
+      : `${boss.name}, ${minutesLeft}분 후 등장 예정입니다.`);
+
+    // Use native Windows Notification API with binary PNG icon
+    if ('Notification' in window) {
+      if (Notification.permission === 'granted') {
+        try {
+          new Notification('BOSS TIME', {
+            body: `${line1}\n${line2}`,
+            icon: WIN_NOTIFICATION_ICON_BIN,
+            silent: !state.settings.sound
+          });
+          return;
+        } catch (_) {}
+      } else if (Notification.permission === 'default') {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') {
+            new Notification('BOSS TIME', {
+              body: `${line1}\n${line2}`,
+              icon: WIN_NOTIFICATION_ICON_BIN,
+              silent: !state.settings.sound
+            });
+          } else {
+            showFallbackToast(line1, line2);
+          }
+        }).catch(() => showFallbackToast(line1, line2));
+        return;
+      }
+    }
+    showFallbackToast(line1, line2);
+  }
+
+  function updateSettingsPreview() {
+    const sample = state.bosses[0] || {
+      name: '오르펜', prob: 100, region: '포자의 바다', nextSpawnAt: Date.now() + 5 * MIN
+    };
+    const { line1, line2 } = buildAlertLines(sample, 5);
+    document.getElementById('previewLine1').textContent = line1;
+    document.getElementById('previewLine2').textContent = line2;
+  }
+
+  /* =========================================================
+     SORT & RESET LOGIC
+     ========================================================= */
+  function sortBosses() {
+    state.bosses.sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
+  }
+
+  function applyServerReset() {
+    touchInteraction();
+    const [sh, sm] = state.serverOpenTime.split(':').map(Number);
+    const base = new Date();
+    base.setHours(sh, sm, 0, 0);
+    const openMs = base.getTime();
+
+    state.bosses.forEach(b => {
+      b.lastCutAt = openMs;
+      b.nextSpawnAt = openMs + (b.initialDelayMin * MIN);
+      b.actionLocked = false;
+      b.missCount = 0;
+      b.alerted = {};
+    });
+    sortBosses();
+    renderSchedule();
+  }
+
+  /* =========================================================
+     RENDER: SCHEDULE SLIM CARD LIST
+     ========================================================= */
+  function getRegisteredItemCount(boss) {
+    return boss.items.filter(it => (it.name && it.name.trim()) || Number(it.price) > 0).length;
+  }
+
+  function renderSchedule() {
+    const list = document.getElementById('scheduleList');
+    const nowMs = Date.now();
+    list.innerHTML = '';
+
+    state.bosses.forEach(b => {
+      const diff = b.nextSpawnAt - nowMs;
+      let pillClass = 'remain-pill tabular';
+      if (diff <= 0) pillClass += ' overdue';
+      else if (diff <= 1 * MIN) pillClass += ' soon-1m';
+      else if (diff <= 5 * MIN) pillClass += ' soon-5m';
+
+      const regCount = getRegisteredItemCount(b);
+      const badgeHtml = regCount > 0 ? `<span class="item-count-badge tabular">${regCount}</span>` : '';
+      const missNumHtml = b.missCount > 0 ? `<span class="miss-count tabular">${b.missCount}</span>` : '';
+
+      const card = document.createElement('div');
+      card.className = `boss-card${b.expanded ? ' expanded' : ''}`;
+      card.dataset.id = b.id;
+
+      // Render existing registered drop items + 1 empty entry row for adding another item
+      const rowsData = [...b.items, { id: '__new__', name: '', price: '', memo: '', isNew: true }];
+      const drawerRowsHtml = rowsData.map(it => `
+        <div class="drawer-item-row" data-item-id="${it.id}">
+          <div class="item-thumb-sm" data-role="thumb">${getItemArtSVG(it.name, 54)}</div>
+
+          <div class="drawer-field">
+            <span class="field-label">아이템 이름 검색</span>
+            <div class="dbl-box drawer-dbl" data-dbl="itemName" title="더블클릭 입력">
+              <span class="dbl-display${it.name ? '' : ' placeholder'}">${escapeHtml(it.name || '아이템 이름')}</span>
+              <input class="dbl-input" type="text" value="${escapeHtml(it.name)}" placeholder="아이템 검색" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="drawer-field">
+            <span class="field-label">판매 등록 다이아</span>
+            <div class="dbl-box drawer-dbl" data-dbl="itemPrice" title="더블클릭 입력">
+              <span class="dbl-display tabular${it.price ? '' : ' placeholder'}">${it.price ? formatNumber(it.price) + ' 다이아' : '0 다이아'}</span>
+              <input class="dbl-input tabular" type="text" value="${it.price ? String(it.price) : ''}" placeholder="숫자 입력">
+            </div>
+          </div>
+
+          <div class="drawer-field">
+            <span class="field-label">참여자 및 메모</span>
+            <div class="dbl-box drawer-dbl" data-dbl="itemMemo" title="더블클릭 입력">
+              <span class="dbl-display${it.memo ? '' : ' placeholder'}">${escapeHtml(it.memo || '참여자 / 메모')}</span>
+              <input class="dbl-input" type="text" value="${escapeHtml(it.memo)}" placeholder="참여자 및 메모">
+            </div>
+          </div>
+
+          ${it.isNew
+            ? `<button class="btn btn-item-act" type="button" data-item-act="add">추가</button>`
+            : `<button class="btn btn-item-del" type="button" data-item-act="del">삭제</button>`
+          }
+        </div>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="boss-row">
+          <div class="row-toggle-zone" data-role="toggle-zone">
+            <div class="dbl-box region-box" data-dbl="region" title="더블클릭 입력">
+              <span class="dbl-display${b.region ? '' : ' placeholder'}">${escapeHtml(b.region || '지역 입력')}</span>
+              <input class="dbl-input" type="text" value="${escapeHtml(b.region)}" placeholder="사냥터 위치">
+            </div>
+
+            <div class="boss-identity">
+              <span class="grade-dot" data-grade="${b.grade}"></span>
+              <span class="boss-name">${escapeHtml(b.name)}</span>
+              <span class="spawn-prob tabular">${b.prob}%</span>
+              ${badgeHtml}
+            </div>
+
+            <div class="time-block">
+              <span class="next-time tabular" data-role="next-time">${formatHMS(b.nextSpawnAt)}</span>
+              <span class="${pillClass}" data-role="remain">${formatRemain(diff)}</span>
+            </div>
+          </div>
+
+          <div class="action-group">
+            <button class="btn btn-cut" type="button" data-action="cut" ${b.actionLocked ? 'disabled' : ''}>컷</button>
+            <button class="btn btn-miss" type="button" data-action="miss" ${b.actionLocked ? 'disabled' : ''}>멍${missNumHtml}</button>
+          </div>
+
+          <div class="direct-time-wrap">
+            <input class="direct-time-input tabular" type="text" maxlength="8" placeholder="시간 직접입력" data-action="direct-time">
+          </div>
+
+          <button class="gear-btn" type="button" data-action="gear" aria-label="보스 설정">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="card-drawer-wrap">
+          <div class="card-drawer-inner">
+            <div class="card-drawer">${drawerRowsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      bindScheduleCardEvents(card, b);
+      list.appendChild(card);
+    });
+  }
+
+  function bindScheduleCardEvents(card, boss) {
+    // Clicking anywhere left of 컷 toggles expand/collapse
+    const toggleZone = card.querySelector('[data-role="toggle-zone"]');
+    const regionBox = card.querySelector('[data-dbl="region"]');
+    let regionClickTimer = null;
+
+    toggleZone.addEventListener('click', e => {
+      if (regionBox.classList.contains('editing')) return;
+      if (e.target.closest('[data-dbl="region"]')) {
+        clearTimeout(regionClickTimer);
+        regionClickTimer = setTimeout(() => {
+          if (!regionBox.classList.contains('editing')) {
+            touchInteraction();
+            boss.expanded = !boss.expanded;
+            card.classList.toggle('expanded', boss.expanded);
+          }
+        }, 210);
+        return;
+      }
+      touchInteraction();
+      boss.expanded = !boss.expanded;
+      card.classList.toggle('expanded', boss.expanded);
+    });
+
+    regionBox.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      clearTimeout(regionClickTimer);
+    });
+
+    bindDoubleClickField(regionBox, val => {
+      boss.region = val.trim();
+      return { text: boss.region || '지역 입력', empty: !boss.region };
+    });
+
+    // Cut button
+    card.querySelector('[data-action="cut"]').addEventListener('click', () => {
+      if (boss.actionLocked) return;
+      touchInteraction();
+      const nowMs = Date.now();
+      boss.lastCutAt = nowMs;
+      boss.nextSpawnAt = nowMs + boss.respawnMin * MIN;
+      boss.actionLocked = true;
+      boss.missCount = 0;
+      boss.alerted = {};
+      if (boss.nextSpawnAt - nowMs >= 5 * MIN) sortBosses();
+      renderSchedule();
+    });
+
+    // Miss (멍) button: increments missCount
+    card.querySelector('[data-action="miss"]').addEventListener('click', () => {
+      if (boss.actionLocked) return;
+      touchInteraction();
+      const base = boss.lastCutAt || boss.nextSpawnAt;
+      boss.lastCutAt = base + boss.respawnMin * MIN;
+      boss.nextSpawnAt = boss.lastCutAt + boss.respawnMin * MIN;
+      boss.actionLocked = true;
+      boss.missCount = (boss.missCount || 0) + 1;
+      boss.alerted = {};
+      if (boss.nextSpawnAt - Date.now() >= 5 * MIN) sortBosses();
+      renderSchedule();
+    });
+
+    // Direct time input (Enter or blur)
+    const directInput = card.querySelector('[data-action="direct-time"]');
+    const commitDirectTime = () => {
+      if (!directInput.value.trim()) return;
+      const ms = parseDirectTimeToMs(directInput.value);
+      if (ms !== null) {
+        touchInteraction();
+        boss.lastCutAt = ms;
+        boss.nextSpawnAt = ms + boss.respawnMin * MIN;
+        boss.actionLocked = false;
+        boss.missCount = 0;
+        boss.alerted = {};
+        directInput.value = '';
+        if (boss.nextSpawnAt - Date.now() >= 5 * MIN) sortBosses();
+        renderSchedule();
+      }
+    };
+    directInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { commitDirectTime(); directInput.blur(); }
+    });
+    directInput.addEventListener('blur', commitDirectTime);
+
+    // Gear modal
+    card.querySelector('[data-action="gear"]').addEventListener('click', () => {
+      touchInteraction();
+      openBossModal(boss.id);
+    });
+
+    // Bind drawer item rows (existing items + auto-promoting new item draft row)
+    let draftItem = { id: '__new__', name: '', price: '', memo: '' };
+    let draftPromoted = false;
+
+    function ensureDraftPromoted() {
+      if (draftPromoted) return;
+      if (draftItem.name || Number(draftItem.price) > 0 || draftItem.memo) {
+        draftItem.id = 'bi_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        boss.items.push(draftItem);
+        draftPromoted = true;
+      }
+    }
+
+    card.querySelectorAll('.drawer-item-row').forEach(rowEl => {
+      const itemId = rowEl.dataset.itemId;
+      const isNew = itemId === '__new__';
+      const target = isNew ? draftItem : boss.items.find(i => i.id === itemId);
+      if (!target) return;
+
+      const thumbEl = rowEl.querySelector('[data-role="thumb"]');
+      const nameBox = rowEl.querySelector('[data-dbl="itemName"]');
+      const nameInput = nameBox.querySelector('.dbl-input');
+      const priceBox = rowEl.querySelector('[data-dbl="itemPrice"]');
+      const priceInput = priceBox.querySelector('.dbl-input');
+      const memoBox = rowEl.querySelector('[data-dbl="itemMemo"]');
+
+      function commitItemName(val) {
+        target.name = val.trim();
+        nameBox.classList.remove('editing');
+        const disp = nameBox.querySelector('.dbl-display');
+        disp.textContent = target.name || '아이템 이름';
+        disp.classList.toggle('placeholder', !target.name);
+        thumbEl.innerHTML = getItemArtSVG(target.name, 54);
+        if (isNew) ensureDraftPromoted();
+        updateBossBadgeDom(card, boss);
+      }
+
+      nameBox.addEventListener('dblclick', () => {
+        touchInteraction();
+        nameBox.classList.add('editing');
+        nameInput.value = target.name;
+        nameInput.focus();
+        nameInput.select();
+      });
+
+      attachAutocomplete(
+        nameInput,
+        q => ITEM_CATALOG
+          .filter(it => !q || it.name.toLowerCase().includes(q))
+          .slice(0, 8)
+          .map(it => ({ label: it.name, color: GRADE_META[it.grade].color })),
+        val => commitItemName(val)
+      );
+
+      nameInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (nameBox.classList.contains('editing')) commitItemName(nameInput.value);
+        }, 140);
+      });
+
+      priceInput.addEventListener('input', () => {
+        priceInput.value = priceInput.value.replace(/[^\d]/g, '');
+      });
+      bindDoubleClickField(priceBox, val => {
+        const n = Number(val.replace(/[^\d]/g, ''));
+        target.price = n > 0 ? n : '';
+        if (isNew) ensureDraftPromoted();
+        updateBossBadgeDom(card, boss);
+        return { text: target.price ? formatNumber(target.price) + ' 다이아' : '0 다이아', empty: !target.price };
+      });
+
+      bindDoubleClickField(memoBox, val => {
+        target.memo = val.trim();
+        if (isNew) ensureDraftPromoted();
+        updateBossBadgeDom(card, boss);
+        return { text: target.memo || '참여자 / 메모', empty: !target.memo };
+      });
+
+      const actBtn = rowEl.querySelector('[data-item-act]');
+      if (actBtn) {
+        actBtn.addEventListener('click', () => {
+          touchInteraction();
+          if (isNew) {
+            if (!draftItem.name && !draftItem.price && !draftItem.memo) return;
+            ensureDraftPromoted();
+            renderSchedule();
+          } else {
+            boss.items = boss.items.filter(i => i.id !== itemId);
+            renderSchedule();
+          }
+        });
+      }
+    });
+  }
+
+  function updateBossBadgeDom(card, boss) {
+    const identity = card.querySelector('.boss-identity');
+    const existing = identity.querySelector('.item-count-badge');
+    const count = getRegisteredItemCount(boss);
+    if (count > 0) {
+      if (existing) existing.textContent = count;
+      else {
+        const b = document.createElement('span');
+        b.className = 'item-count-badge tabular';
+        b.textContent = count;
+        identity.appendChild(b);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  function bindDoubleClickField(box, onCommit) {
+    const display = box.querySelector('.dbl-display');
+    const input = box.querySelector('.dbl-input');
+
+    const finish = () => {
+      if (!box.classList.contains('editing')) return;
+      box.classList.remove('editing');
+      const res = onCommit(input.value);
+      display.textContent = res.text;
+      display.classList.toggle('placeholder', !!res.empty);
+    };
+
+    box.addEventListener('dblclick', () => {
+      touchInteraction();
+      box.classList.add('editing');
+      input.focus();
+      input.select();
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') finish();
+      if (e.key === 'Escape') box.classList.remove('editing');
+    });
+
+    input.addEventListener('blur', finish);
+  }
+
+  /* =========================================================
+     RENDER: SETTLEMENT LIST & FILTERING & DATE SUMMARY
+     ========================================================= */
+  function renderSettlement() {
+    const list = document.getElementById('settlementList');
+    const badge = document.getElementById('settleCountBadge');
+    badge.textContent = state.settlements.filter(s => !s.settled).length;
+
+    const startVal = document.getElementById('dateStart').value;
+    const endVal = document.getElementById('dateEnd').value;
+    const fBoss = state.filters.boss.trim().toLowerCase();
+    const fItem = state.filters.item.trim().toLowerCase();
+    const fPart = state.filters.participant.trim().toLowerCase();
+
+    const filtered = state.settlements.filter(s => {
+      const iso = formatDateISO(s.killTime);
+      if (startVal && iso < startVal) return false;
+      if (endVal && iso > endVal) return false;
+      if (fBoss && !s.bossName.toLowerCase().includes(fBoss)) return false;
+      if (fItem && !(s.itemName || '').toLowerCase().includes(fItem)) return false;
+      if (fPart && !(s.memo || '').toLowerCase().includes(fPart)) return false;
+      return true;
+    });
+
+    const totalSum = filtered.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+    const pendingSum = filtered.filter(s => !s.settled).reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+    document.getElementById('sumCount').textContent = `${filtered.length}건`;
+    document.getElementById('sumPending').textContent = `${pendingSum.toLocaleString('ko-KR')}`;
+    document.getElementById('sumTotal').textContent = `${totalSum.toLocaleString('ko-KR')} 다이아`;
+
+    list.innerHTML = '';
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty-state">조건에 해당하는 정산 내역이 없습니다</div>`;
+      return;
+    }
+
+    filtered.forEach(item => {
+      const card = document.createElement('div');
+      card.className = `settle-card${item.settled ? ' done' : ''}`;
+
+      card.innerHTML = `
+        <div class="settle-row">
+          <div class="settle-time tabular settle-dim">${formatDateTime(item.killTime)}</div>
+
+          <div class="settle-boss-wrap settle-dim">
+            <span class="grade-dot" data-grade="${item.grade || 'heroic'}"></span>
+            <span class="settle-boss">${escapeHtml(item.bossName)}</span>
+          </div>
+
+          <div class="item-thumb-settle settle-dim">${getItemArtSVG(item.itemName, 58)}</div>
+
+          <div class="settle-main-col settle-dim">
+            <div class="settle-top-line">
+              <span class="settle-item-name">${escapeHtml(item.itemName || '아이템 미지정')}</span>
+              <span class="settle-amount tabular">${Number(item.amount || 0).toLocaleString('ko-KR')} 다이아</span>
+            </div>
+            <div class="dbl-box settle-memo-box" data-dbl="settleMemo" title="더블클릭 입력">
+              <span class="dbl-display${item.memo ? '' : ' placeholder'}">${escapeHtml(item.memo || '참여자 및 메모')}</span>
+              <input class="dbl-input" type="text" value="${escapeHtml(item.memo)}" placeholder="참여자 및 메모">
+            </div>
+          </div>
+
+          <button class="btn btn-settled" type="button" data-action="settle">${item.settled ? '완료됨' : '정산완료'}</button>
+        </div>
+      `;
+
+      bindDoubleClickField(card.querySelector('[data-dbl="settleMemo"]'), val => {
+        item.memo = val.trim();
+        return { text: item.memo || '참여자 및 메모', empty: !item.memo };
+      });
+
+      card.querySelector('[data-action="settle"]').addEventListener('click', () => {
+        item.settled = !item.settled;
+        renderSettlement();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  /* =========================================================
+     REAL-TIME 1-SECOND TICKER
+     ========================================================= */
+  function tick() {
+    const nowMs = Date.now();
+    document.getElementById('liveClock').textContent = formatHMS(nowMs);
+
+    let needsScheduleRender = false;
+    let needsSettlementRender = false;
+
+    state.bosses.forEach(b => {
+      const diff = b.nextSpawnAt - nowMs;
+
+      // 1, 2, 3, 5 min alerts
+      [5, 3, 2, 1].forEach(m => {
+        if (state.settings.alertMins[m] && !b.alerted[m] && diff <= m * MIN && diff > (m - 0.15) * MIN) {
+          b.alerted[m] = true;
+          triggerWindowsNotification(b, m);
+        }
+      });
+
+      // Next spawn reached -> unlock & transfer all registered items to 정산
+      if (diff <= 0) {
+        if (b.actionLocked) {
+          b.actionLocked = false;
+          needsScheduleRender = true;
+        }
+        if (b.items.length > 0) {
+          b.items.forEach(it => {
+            if (!it.name && !it.price && !it.memo) return;
+            state.settlements.unshift({
+              id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              killTime: b.lastCutAt || nowMs,
+              bossName: b.name,
+              grade: b.grade,
+              itemName: it.name || '미지정 아이템',
+              amount: Number(it.price) || 0,
+              memo: it.memo || '',
+              settled: false
+            });
+          });
+          b.items = [];
+          b.expanded = false;
+          needsScheduleRender = true;
+          needsSettlementRender = true;
+        }
+      }
+    });
+
+    // Auto-sort when idle >= 1 min
+    if (!isEditingInsideCard() && (nowMs - state.lastInteraction >= 60000)) {
+      const before = state.bosses.map(b => b.id).join(',');
+      sortBosses();
+      if (before !== state.bosses.map(b => b.id).join(',')) needsScheduleRender = true;
+    }
+
+    if (needsScheduleRender) {
+      renderSchedule();
+    } else {
+      state.bosses.forEach(b => {
+        const card = document.querySelector(`.boss-card[data-id="${b.id}"]`);
+        if (!card) return;
+        const diff = b.nextSpawnAt - nowMs;
+        const remainEl = card.querySelector('[data-role="remain"]');
+        if (remainEl) {
+          remainEl.textContent = formatRemain(diff);
+          remainEl.className = 'remain-pill tabular' +
+            (diff <= 0 ? ' overdue' : diff <= 1 * MIN ? ' soon-1m' : diff <= 5 * MIN ? ' soon-5m' : '');
+        }
+      });
+    }
+
+    if (needsSettlementRender) renderSettlement();
+  }
+
+  /* =========================================================
+     BOSS SETTINGS GLASSMORPHISM MODAL
+     ========================================================= */
+  const modalBackdrop = document.getElementById('bossModal');
+
+  function openBossModal(bossId) {
+    const boss = state.bosses.find(b => b.id === bossId);
+    if (!boss) return;
+    state.editingBossId = bossId;
+
+    document.getElementById('mBossName').value = boss.name;
+    document.getElementById('mBossProb').value = boss.prob;
+    document.getElementById('mInitialDelay').value = minutesToHHMM(boss.initialDelayMin);
+    document.getElementById('mRespawnTime').value = minutesToHHMM(boss.respawnMin);
+
+    const radio = modalBackdrop.querySelector(`input[name="mGrade"][value="${boss.grade}"]`);
+    if (radio) radio.checked = true;
+    modalBackdrop.classList.add('open');
+  }
+
+  function closeBossModal() {
+    modalBackdrop.classList.remove('open');
+    state.editingBossId = null;
+  }
+
+  document.getElementById('mConfirmBtn').addEventListener('click', () => {
+    const boss = state.bosses.find(b => b.id === state.editingBossId);
+    if (!boss) return closeBossModal();
+    touchInteraction();
+
+    boss.name = document.getElementById('mBossName').value.trim() || boss.name;
+    const prob = parseInt(document.getElementById('mBossProb').value, 10);
+    boss.prob = isNaN(prob) ? 100 : Math.min(100, Math.max(1, prob));
+    const checked = modalBackdrop.querySelector('input[name="mGrade"]:checked');
+    if (checked) boss.grade = checked.value;
+
+    boss.initialDelayMin = normalizeDurationHHMM(document.getElementById('mInitialDelay').value, boss.initialDelayMin);
+    boss.respawnMin = Math.max(1, normalizeDurationHHMM(document.getElementById('mRespawnTime').value, boss.respawnMin));
+
+    closeBossModal();
+    renderSchedule();
+  });
+
+  document.getElementById('mDeleteBtn').addEventListener('click', () => {
+    if (!state.editingBossId) return;
+    touchInteraction();
+    state.bosses = state.bosses.filter(b => b.id !== state.editingBossId);
+    closeBossModal();
+    renderSchedule();
+  });
+
+  document.getElementById('mCancelBtn').addEventListener('click', closeBossModal);
+  modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) closeBossModal(); });
+  document.getElementById('mInitialDelay').addEventListener('blur', function() {
+    this.value = minutesToHHMM(normalizeDurationHHMM(this.value, 0));
+  });
+  document.getElementById('mRespawnTime').addEventListener('blur', function() {
+    this.value = minutesToHHMM(Math.max(1, normalizeDurationHHMM(this.value, 240)));
+  });
+
+  /* =========================================================
+     SETTLEMENT OVERLAY 2-STAGE KEBAB ANIMATION
+     ========================================================= */
+  const settlePanel = document.getElementById('settlePanel');
+  const kebabBtn = document.getElementById('kebabBtn');
+  let panelOpen = true;
+  let panelAnimating = false;
+
+  kebabBtn.addEventListener('click', () => {
+    if (panelAnimating) return;
+    panelAnimating = true;
+
+    if (panelOpen) {
+      // Stage 1: collapse downward
+      settlePanel.classList.add('phase-down');
+      setTimeout(() => {
+        // Stage 2: narrow & fade into kebab button
+        settlePanel.classList.remove('phase-down');
+        settlePanel.classList.add('phase-merge');
+        setTimeout(() => {
+          settlePanel.classList.add('is-hidden');
+          panelOpen = false;
+          panelAnimating = false;
+        }, 230);
+      }, 220);
+    } else {
+      // Stage 1: appear from kebab button & widen horizontally with fade
+      settlePanel.classList.remove('is-hidden');
+      settlePanel.classList.add('phase-merge');
+      void settlePanel.offsetWidth;
+      settlePanel.classList.remove('phase-merge');
+      settlePanel.classList.add('phase-down');
+      setTimeout(() => {
+        // Stage 2: expand upward to full panel
+        settlePanel.classList.remove('phase-down');
+        setTimeout(() => {
+          panelOpen = true;
+          panelAnimating = false;
+        }, 230);
+      }, 220);
+    }
+  });
+
+  /* =========================================================
+     NAVIGATION, SERVER BAR, 5-SEC HOLD ACTIONS, FILTERS, SETTINGS
+     ========================================================= */
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.tab;
+      state.activeTab = target;
+      closeAutocomplete();
+
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === `view-${target}`));
+
+      // Server Open Bar ONLY in Schedule; Filter Bar ONLY in Settlement
+      document.getElementById('serverBar').classList.toggle('hidden', target !== 'schedule');
+      document.getElementById('settlementFilterBar').classList.toggle('visible', target === 'settlement');
+      document.getElementById('settleDock').classList.toggle('visible', target === 'settlement');
+
+      if (target === 'settlement') renderSettlement();
+      if (target === 'settings') updateSettingsPreview();
+    });
+  });
+
+  // Server Open Time Double-Click (Zero vertical jump)
+  const serverBox = document.getElementById('serverTimeBox');
+  const serverInput = document.getElementById('serverTimeInput');
+  const serverDisplay = document.getElementById('serverTimeDisplay');
+
+  function commitServerTime() {
+    if (!serverBox.classList.contains('editing')) return;
+    const formatted = normalizeHHMM(serverInput.value, state.serverOpenTime);
+    state.serverOpenTime = formatted;
+    serverInput.value = formatted;
+    serverDisplay.textContent = formatted;
+    serverBox.classList.remove('editing');
+  }
+
+  serverBox.addEventListener('dblclick', () => {
+    serverBox.classList.add('editing');
+    serverInput.value = state.serverOpenTime;
+    serverInput.focus();
+    serverInput.select();
+  });
+
+  serverInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') commitServerTime();
+    if (e.key === 'Escape') serverBox.classList.remove('editing');
+  });
+
+  serverInput.addEventListener('blur', commitServerTime);
+
+  // 5-Second Hold Reset Button (Water Fill Left -> Right)
+  attachHoldAction(
+    document.getElementById('resetScheduleBtn'),
+    document.getElementById('resetWaterFill'),
+    5000,
+    applyServerReset
+  );
+
+  // 5-Second Hold Add Boss Zone (Water Fill Left -> Right)
+  attachHoldAction(
+    document.getElementById('addBossZone'),
+    document.getElementById('addWaterFill'),
+    5000,
+    () => {
+      touchInteraction();
+      const nowMs = Date.now();
+      state.bosses.push({
+        id: 'b_' + Date.now(),
+        region: '',
+        name: '새 보스',
+        prob: 100,
+        grade: 'heroic',
+        initialDelayMin: 0,
+        respawnMin: 240,
+        lastCutAt: nowMs,
+        nextSpawnAt: nowMs + 240 * MIN,
+        actionLocked: false,
+        missCount: 0,
+        expanded: false,
+        alerted: {},
+        items: []
+      });
+      renderSchedule();
+      const pane = document.getElementById('view-schedule');
+      pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' });
+    }
+  );
+
+  // Settlement Filter Inputs with Global Keyboard Autocomplete
+  const fBossEl = document.getElementById('filterBoss');
+  const fItemEl = document.getElementById('filterItem');
+  const fPartEl = document.getElementById('filterParticipant');
+
+  attachAutocomplete(
+    fBossEl,
+    q => [...new Set(state.settlements.map(s => s.bossName))]
+      .filter(n => !q || n.toLowerCase().includes(q))
+      .map(n => {
+        const s = state.settlements.find(x => x.bossName === n);
+        return { label: n, color: GRADE_META[s?.grade || 'heroic'].color };
+      }),
+    val => { state.filters.boss = val; renderSettlement(); }
+  );
+  fBossEl.addEventListener('input', () => { state.filters.boss = fBossEl.value; renderSettlement(); });
+
+  attachAutocomplete(
+    fItemEl,
+    q => [...new Set(state.settlements.map(s => s.itemName).filter(Boolean))]
+      .filter(n => !q || n.toLowerCase().includes(q))
+      .map(n => {
+        const cat = ITEM_CATALOG.find(i => i.name === n);
+        return { label: n, color: cat ? GRADE_META[cat.grade].color : null };
+      }),
+    val => { state.filters.item = val; renderSettlement(); }
+  );
+  fItemEl.addEventListener('input', () => { state.filters.item = fItemEl.value; renderSettlement(); });
+
+  attachAutocomplete(
+    fPartEl,
+    q => {
+      const tokens = new Set();
+      state.settlements.forEach(s => {
+        (s.memo || '').split(/[\/,]/).forEach(t => {
+          const clean = t.trim();
+          if (clean) tokens.add(clean);
+        });
+      });
+      return [...tokens]
+        .filter(t => !q || t.toLowerCase().includes(q))
+        .slice(0, 8)
+        .map(t => ({ label: t }));
+    },
+    val => { state.filters.participant = val; renderSettlement(); }
+  );
+  fPartEl.addEventListener('input', () => { state.filters.participant = fPartEl.value; renderSettlement(); });
+
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    fBossEl.value = '';
+    fItemEl.value = '';
+    fPartEl.value = '';
+    state.filters = { boss: '', item: '', participant: '' };
+    renderSettlement();
+  });
+
+  // Settlement Date Pickers (No inline YYYY-MM-DD highlight; calendar popup only)
+  const dateStart = document.getElementById('dateStart');
+  const dateEnd = document.getElementById('dateEnd');
+  const dateStartText = document.getElementById('dateStartText');
+  const dateEndText = document.getElementById('dateEndText');
+
+  dateStart.value = formatDateISO(now - 7 * 86400 * 1000);
+  dateEnd.value = formatDateISO(now);
+  dateStartText.textContent = dateStart.value;
+  dateEndText.textContent = dateEnd.value;
+
+  document.getElementById('startDateBtn').addEventListener('click', () => {
+    if (typeof dateStart.showPicker === 'function') dateStart.showPicker();
+    else dateStart.click();
+  });
+  document.getElementById('endDateBtn').addEventListener('click', () => {
+    if (typeof dateEnd.showPicker === 'function') dateEnd.showPicker();
+    else dateEnd.click();
+  });
+
+  dateStart.addEventListener('change', () => {
+    dateStartText.textContent = dateStart.value;
+    renderSettlement();
+  });
+  dateEnd.addEventListener('change', () => {
+    dateEndText.textContent = dateEnd.value;
+    renderSettlement();
+  });
+
+  // Settings: Alert Minutes (1, 2, 3, 5)
+  document.querySelectorAll('[data-alert-min]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = Number(btn.dataset.alertMin);
+      state.settings.alertMins[m] = !state.settings.alertMins[m];
+      btn.classList.toggle('active', state.settings.alertMins[m]);
+    });
+  });
+
+  document.getElementById('testAlertBtn').addEventListener('click', () => {
+    const sample = state.bosses[0] || {
+      name: '오르펜', prob: 100, region: '포자의 바다', nextSpawnAt: Date.now() + 5 * MIN
+    };
+    triggerWindowsNotification(sample, 5);
+  });
+
+  document.querySelectorAll('#alertContentSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.alertContent = btn.dataset.val;
+      document.querySelectorAll('#alertContentSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      updateSettingsPreview();
+    });
+  });
+
+  // Play configured alert sound immediately when enabling sound toggle
+  document.getElementById('soundToggle').addEventListener('change', e => {
+    state.settings.sound = e.target.checked;
+    if (state.settings.sound) playAlertTone();
+  });
+
+  document.getElementById('voiceToggle').addEventListener('change', e => {
+    state.settings.voice = e.target.checked;
+  });
+
+  document.querySelectorAll('#fontSizeSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.fontSize = btn.dataset.val;
+      document.documentElement.dataset.fontsize = btn.dataset.val;
+      document.querySelectorAll('#fontSizeSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.querySelectorAll('#themeSeg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.settings.theme = btn.dataset.val;
+      document.documentElement.dataset.theme = btn.dataset.val;
+      document.querySelectorAll('#themeSeg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Auto-hide slim scrollbar
+  document.querySelectorAll('.slim-scroll').forEach(pane => {
+    let scrollTimer = null;
+    pane.addEventListener('scroll', () => {
+      pane.classList.add('is-scrolling');
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => pane.classList.remove('is-scrolling'), 900);
+    }, { passive: true });
+
+    pane.addEventListener('mousemove', e => {
+      const rect = pane.getBoundingClientRect();
+      pane.classList.toggle('scroll-hover', rect.right - e.clientX <= 16);
+    }, { passive: true });
+
+    pane.addEventListener('mouseleave', () => pane.classList.remove('scroll-hover'));
+  });
+
+  // Scroll to top
+  document.getElementById('scrollTopBtn').addEventListener('click', () => {
+    const activePane = document.querySelector('.view-pane.active');
+    if (activePane) activePane.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) closeBossModal();
+  });
+
+  /* =========================================================
+     INIT
+     ========================================================= */
+  sortBosses();
+  renderSchedule();
+  renderSettlement();
+  updateSettingsPreview();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
