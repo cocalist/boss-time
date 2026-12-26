@@ -38,7 +38,7 @@ export default function AutocompletePortal({
     ? {
         left: `${anchorRect.left}px`,
         top: `${anchorRect.bottom + 4}px`,
-        width: `${Math.max(anchorRect.width, 190)}px`
+        width: `${Math.max(anchorRect.width, 220)}px`
       }
     : undefined;
 
@@ -59,8 +59,25 @@ export default function AutocompletePortal({
             onSelect(entry.label);
           }}
         >
-          <span>{entry.label}</span>
-          {entry.color && <span className="grade-dot" style={{ background: entry.color }} />}
+          <span className="ac-item-left">
+            {entry.iconUrl && (
+              <img
+                className="ac-mini-icon"
+                src={entry.iconUrl}
+                alt=""
+                loading="lazy"
+                onError={(e) => {
+                  if (entry.fallbackIconUrl && e.currentTarget.src !== entry.fallbackIconUrl) {
+                    e.currentTarget.src = entry.fallbackIconUrl;
+                  } else {
+                    e.currentTarget.style.display = 'none';
+                  }
+                }}
+              />
+            )}
+            {entry.color && <span className="grade-dot" style={{ background: entry.color }} />}
+            <span className="ac-item-label">{entry.label}</span>
+          </span>
         </div>
       ))}
     </div>,

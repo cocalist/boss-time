@@ -12,6 +12,7 @@ export default function HoldWaterButton({
   const [holding, setHolding] = useState(false);
   const waterRef = useRef(null);
   const rafRef = useRef(null);
+  const resetTimerRef = useRef(null);
   const startRef = useRef(0);
   const completedRef = useRef(false);
 
@@ -33,6 +34,7 @@ export default function HoldWaterButton({
     return () => {
       window.removeEventListener('mouseup', handleUp);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     };
   }, []);
 
@@ -47,7 +49,7 @@ export default function HoldWaterButton({
       rafRef.current = null;
       setHolding(false);
       onComplete?.();
-      setTimeout(() => {
+      resetTimerRef.current = setTimeout(() => {
         if (waterRef.current) {
           waterRef.current.style.transition = 'width 0.35s ease';
           waterRef.current.style.width = '0%';
@@ -60,9 +62,16 @@ export default function HoldWaterButton({
 
   const handleStart = (e) => {
     if (e.type === 'mousedown' && e.button !== 0) return;
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
     completedRef.current = false;
     startRef.current = performance.now();
-    if (waterRef.current) waterRef.current.style.transition = 'none';
+    if (waterRef.current) {
+      waterRef.current.style.transition = 'none';
+      waterRef.current.style.width = '0%';
+    }
     setHolding(true);
     rafRef.current = requestAnimationFrame(step);
   };

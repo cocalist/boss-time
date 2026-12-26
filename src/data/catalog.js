@@ -1,0 +1,295 @@
+import { MIN, SEC } from '../utils/time';
+import rawCatalog from './itemsCatalog.json';
+
+export const CDN_ICON_PREFIX =
+  'https://assets.playnccdn.com/gamedata/powerbook/l2m/icon/Icon_128/Item/';
+
+export const GRADE_META = {
+  mythic: { label: '신화', color: '#EAB308', bg: '#2B220B', rank: 6 },
+  legend: { label: '전설', color: '#A855F7', bg: '#221330', rank: 5 },
+  heroic: { label: '영웅', color: '#EF4444', bg: '#2B1215', rank: 4 },
+  rare: { label: '희귀', color: '#3B82F6', bg: '#101D33', rank: 3 },
+  uncommon: { label: '고급', color: '#22C55E', bg: '#0E261A', rank: 2 },
+  common: { label: '일반', color: '#94A3B8', bg: '#1E2430', rank: 1 }
+};
+
+export const ITEM_CATALOG = rawCatalog;
+
+const byNameMap = new Map();
+for (const item of ITEM_CATALOG) {
+  const key = item.n.toLowerCase();
+  if (!byNameMap.has(key)) byNameMap.set(key, item);
+}
+
+export function findItemByName(name) {
+  if (!name || !name.trim()) return null;
+  return byNameMap.get(name.trim().toLowerCase()) || null;
+}
+
+export function getItemIconUrls(item) {
+  if (!item) return { primary: '', fallback: '' };
+  const cdnUrl = item.cdn
+    ? item.cdn.startsWith('http')
+      ? item.cdn
+      : `${CDN_ICON_PREFIX}${item.cdn}`
+    : '';
+  const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:';
+  const localUrl = item.ic ? `/item-icons/${item.ic}` : '';
+
+  if (isFileProtocol) {
+    return { primary: cdnUrl, fallback: '' };
+  }
+  return { primary: localUrl || cdnUrl, fallback: cdnUrl };
+}
+
+export function searchItems(query, limit = 20) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) {
+    return ITEM_CATALOG.slice(0, limit);
+  }
+
+  const tier1 = []; // startsWith name
+  const tier2 = []; // includes name
+  const tier3 = []; // chosung match
+
+  for (let i = 0; i < ITEM_CATALOG.length; i += 1) {
+    const it = ITEM_CATALOG[i];
+    const lowerName = it.n.toLowerCase();
+    if (lowerName.startsWith(q)) {
+      tier1.push(it);
+    } else if (lowerName.includes(q)) {
+      tier2.push(it);
+    } else if (it.c && it.c.includes(q)) {
+      tier3.push(it);
+    }
+    if (tier1.length >= limit && tier1.length + tier2.length >= limit * 2) {
+      // Early cap still keeps all top-grade prefix matches since catalog is sorted by grade desc
+      if (tier1.length >= limit) break;
+    }
+  }
+
+  return [...tier1, ...tier2, ...tier3].slice(0, limit);
+}
+
+// 아덴 월드 본토 7개 영지 (글루디오·디온·기란·오렌·아덴·인나드릴·고다드) 보스 58종
+// 등급 기준: 신화(용족 레이드), 전설(전설 집혼/최상위 영지·월드 보스), 영웅(영웅 집혼 보스), 희귀(초반 필드 보스)
+// [id, region, name, grade, prob(%), initialDelayMin, respawnMin]
+const ADEN_WORLD_BOSS_PRESETS = [
+  // 글루디오 영지 (6)
+  ['b_basila', '글루디오 / 황무지 남부', '바실라', 'rare', 50, 0, 150],
+  ['b_chertuba', '글루디오 / 체르투바의 막사', '체르투바', 'rare', 50, 0, 180],
+  ['b_tromba', '글루디오 / 피의 늪지대', '트롬바', 'rare', 50, 0, 270],
+  ['b_kelsus', '글루디오 / 절망의 폐허', '켈소스', 'rare', 50, 360, 360],
+  ['b_savan', '글루디오 / 개미굴 2층', '사반', 'heroic', 100, 360, 720],
+  ['b_queen_ant', '글루디오 / 개미굴 3층', '여왕개미', 'legend', 33, 840, 360],
+
+  // 디온 영지 (13)
+  ['b_felis', '디온 / 비하이브', '펠리스', 'rare', 50, 0, 120],
+  ['b_enkura', '디온 / 디온 목초지', '엔쿠라', 'rare', 50, 0, 210],
+  ['b_tempest', '디온 / 시체 처리소', '사령 템페스트', 'heroic', 50, 0, 210],
+  ['b_stan', '디온 / 거인의 흔적', '스탄', 'heroic', 100, 0, 240],
+  ['b_timitris', '디온 / 플로란 개간지', '티미트리스', 'heroic', 100, 0, 300],
+  ['b_sarka', '디온 / 델루 리자드맨 서식지', '사르카', 'heroic', 100, 0, 420],
+  ['b_talakin', '디온 / 반란군 아지트', '탈라킨', 'heroic', 100, 0, 420],
+  ['b_pan_dryad', '디온 / 디온 구릉지', '판 드라이드', 'heroic', 100, 0, 480],
+  ['b_gareth', '디온 / 타노르 협곡', '가레스', 'heroic', 50, 0, 540],
+  ['b_mut_kruma', '디온 / 크루마 습지', '돌연변이 크루마', 'heroic', 100, 0, 480],
+  ['b_cor_kruma', '디온 / 크루마 탑 3층', '오염된 크루마', 'heroic', 100, 0, 480],
+  ['b_katan', '디온 / 크루마 탑 6층', '카탄', 'heroic', 100, 0, 600],
+  ['b_core', '디온 / 크루마 탑 7층', '코어 수스켑터', 'legend', 33, 840, 720],
+
+  // 기란 영지 (7)
+  ['b_breka', '기란 / 브래카 소굴', '브래카', 'rare', 50, 0, 240],
+  ['b_medusa', '기란 / 메두사의 정원', '메두사', 'heroic', 100, 0, 240],
+  ['b_pan_narod', '기란 / 고르곤의 화원', '판 나로드', 'rare', 50, 0, 300],
+  ['b_matura', '기란 / 약탈자의 야영지', '마투라', 'heroic', 50, 0, 360],
+  ['b_behemoth', '기란 / 용의 계곡 북부', '베히모스', 'heroic', 100, 0, 540],
+  ['b_black_lily', '기란 / 죽음의 회랑', '블랙 릴리', 'legend', 100, 360, 720],
+  ['b_dragon_beast', '기란 / 안타라스의 동굴 6층', '드래곤 비스트', 'legend', 33, 840, 720],
+
+  // 오렌 영지 (8)
+  ['b_balbo', '오렌 / 산적 산채', '발보', 'legend', 50, 0, 360],
+  ['b_selu', '오렌 / 티막 오크 전초기지', '셀루', 'legend', 50, 0, 360],
+  ['b_repiro', '오렌 / 포자 확산지', '레피로', 'legend', 50, 0, 420],
+  ['b_timiniel', '오렌 / 티미니엘의 보금자리', '티미니엘', 'legend', 100, 0, 480],
+  ['b_talkin', '오렌 / 레토 리자드맨 부락', '탈킨', 'heroic', 50, 0, 480],
+  ['b_korun', '오렌 / 상아탑 2층', '코룬', 'legend', 100, 360, 720],
+  ['b_samuel', '오렌 / 상아탑 3층', '사무엘', 'heroic', 100, 360, 720],
+  ['b_orfen', '오렌 / 포자의 바다', '오르펜', 'legend', 33, 840, 1440],
+
+  // 아덴 영지 (10)
+  ['b_hisilrome', '아덴 / 격전의 평원', '히실로메', 'heroic', 50, 360, 480],
+  ['b_flint', '아덴 / 국립 묘지', '플린트', 'heroic', 50, 360, 480],
+  ['b_cabrio', '아덴 / 국립 묘지', '카브리오', 'heroic', 50, 600, 720],
+  ['b_oblivion_mirror', '아덴 / 거울의 숲', '망각의 거울', 'heroic', 100, 360, 720],
+  ['b_landor', '아덴 / 망각의 평원', '란도르', 'heroic', 100, 360, 720],
+  ['b_glaki', '아덴 / 고요한 분지', '글라키', 'heroic', 100, 600, 720],
+  ['b_andras', '아덴 / 학살의 대지', '안드라스', 'heroic', 50, 600, 720],
+  ['b_thanatos', '아덴 / 과거의 전장', '타나토스', 'heroic', 50, 600, 720],
+  ['b_harp', '아덴 / 실렌의 봉인', '하프', 'legend', 50, 600, 720],
+  ['b_olks', '아덴 / 올크스의 신탁소', '올크스', 'legend', 33, 840, 1440],
+
+  // 인나드릴 영지 (8)
+  ['b_naias', '인나드릴 / 고요함의 갈대밭', '나이아스', 'heroic', 50, 360, 900],
+  ['b_balak', '인나드릴 / 침식의 숲', '발락', 'heroic', 50, 600, 720],
+  ['b_ipos', '인나드릴 / 인나드릴 영지', '이포스', 'heroic', 50, 600, 720],
+  ['b_malphas', '인나드릴 / 인나드릴 영지', '말파스', 'heroic', 50, 600, 720],
+  ['b_tisiphone', '인나드릴 / 인나드릴 영지', '티시포네', 'heroic', 50, 600, 720],
+  ['b_cyrax', '인나드릴 / 인나드릴 영지', '사이락스', 'legend', 50, 720, 1440],
+  ['b_modeus', '인나드릴 / 영원의 골짜기', '모데우스', 'legend', 50, 840, 1440],
+  ['b_raha', '인나드릴 / 인나드릴 영지', '라하', 'legend', 33, 840, 1440],
+
+  // 고다드 영지 (6)
+  ['b_hekaton', '고다드 / 케트라 오크 훈련소', '헤카톤', 'heroic', 50, 360, 1440],
+  ['b_shadis', '고다드 / 예언의 제단', '샤디스', 'heroic', 50, 600, 1440],
+  ['b_baron', '고다드 / 제후의 참배지', '바론', 'legend', 50, 840, 1440],
+  ['b_ukonbasara', '고다드 / 제후의 참배지', '우콘바사라', 'legend', 50, 840, 1440],
+  ['b_peri_el', '고다드 / 고다드 영지', '페리 엘', 'legend', 50, 600, 1440],
+  ['b_astra', '고다드 / 고다드 영지', '아스트라', 'legend', 50, 840, 1440]
+];
+
+// 월드 던전 · 아레나 던전 · 마스터 던전 · 용족 레이드 보스 (본토 제외, 37종)
+const WORLD_BOSS_PRESETS = [
+  // 베오라의 유적 (5)
+  ['wb_sila', '베오라 / 바람의 제단', '실라', 'heroic', 100, 180, 360],
+  ['wb_ukanba', '베오라 / 물의 제단', '우칸바', 'heroic', 100, 180, 360],
+  ['wb_normus', '베오라 / 대지의 제단', '노르무스', 'heroic', 100, 180, 360],
+  ['wb_muf', '베오라 / 어둠의 제단', '무프', 'heroic', 100, 180, 360],
+  ['wb_celihoden', '베오라 / 셀리호든의 봉인', '셀리호든', 'legend', 100, 360, 720],
+
+  // 오만의 탑 (12)
+  ['wb_ramdal', '오만의 탑 1층', '람달', 'heroic', 100, 180, 480],
+  ['wb_mardil', '오만의 탑 2층', '마르딜', 'heroic', 100, 180, 480],
+  ['wb_kernon', '오만의 탑 3층', '케르논', 'heroic', 100, 180, 480],
+  ['wb_tarim', '오만의 탑 4층', '타림', 'heroic', 100, 240, 600],
+  ['wb_hallate', '오만의 탑 5층', '할라트', 'heroic', 100, 240, 600],
+  ['wb_bella', '오만의 탑 6층', '벨라', 'heroic', 100, 240, 600],
+  ['wb_anaxa', '오만의 탑 6층', '창조된 아낙사', 'heroic', 100, 300, 720],
+  ['wb_shuriel', '오만의 탑 7층', '슈리엘', 'heroic', 100, 360, 720],
+  ['wb_galaxia', '오만의 탑 8층', '갈락시아', 'heroic', 100, 360, 720],
+  ['wb_veritas', '오만의 탑 9층', '베리타스', 'heroic', 100, 360, 720],
+  ['wb_lilith', '오만의 탑 10층', '릴리스', 'legend', 100, 600, 1440],
+  ['wb_baium', '오만의 탑 정상', '바이움', 'legend', 100, 840, 1440],
+
+  // 신념의 탑 (2)
+  ['wb_memphis', '신념의 탑 2층', '맴피스', 'legend', 100, 480, 1440],
+  ['wb_techel', '신념의 탑 3층', '테첼', 'legend', 100, 600, 1440],
+
+  // 아레나 · 마스터 던전 (14)
+  ['wb_zepar', '제파르의 전당', '제파르', 'legend', 100, 600, 1440],
+  ['wb_kustor', '고대의 섬', '쿠스토르', 'legend', 100, 600, 1440],
+  ['wb_harnak', '고대의 섬', '하르나크', 'legend', 100, 600, 1440],
+  ['wb_zaken', '악마의 섬', '자켄', 'legend', 100, 600, 1440],
+  ['wb_baltazar', '악마의 섬', '발타자르', 'heroic', 100, 360, 720],
+  ['wb_tauti', '그레시아 / 지휘통제소', '타우티', 'legend', 100, 720, 1440],
+  ['wb_kededu', '불타는 계곡 3구역', '케두두', 'heroic', 100, 360, 720],
+  ['wb_ignis', '불타는 계곡 4구역', '이그니스', 'heroic', 100, 360, 720],
+  ['wb_maluk', '아레나 던전', '말룩', 'legend', 100, 600, 1440],
+  ['wb_phoenix', '아레나 던전', '피닉스', 'legend', 100, 600, 1440],
+  ['wb_tyrant', '종말의 고원', '타이런트', 'legend', 100, 720, 1440],
+  ['wb_hypex', '하이페리온 성지', '하이펙스', 'legend', 100, 720, 1440],
+  ['wb_baluki', '작열의 요람', '발루키', 'legend', 100, 720, 1440],
+  ['wb_vastator', '불멸의 왕도', '바스타토르', 'legend', 100, 840, 1440],
+
+  // 용족 레이드 (신화 4종)
+  ['wb_antharas', '안타라스의 둥지', '안타라스', 'mythic', 100, 840, 1440],
+  ['wb_fafurion', '파푸리온의 둥지', '파푸리온', 'mythic', 100, 840, 1440],
+  ['wb_valakas', '발라카스의 둥지', '발라카스', 'mythic', 100, 840, 1440],
+  ['wb_lindvior', '린드비오르의 둥지', '린드비오르', 'mythic', 100, 840, 1440]
+];
+
+export function createInitialBosses(now = Date.now()) {
+  // Base calculation from today's 05:00 server open time
+  const openBase = new Date(now);
+  openBase.setHours(5, 0, 0, 0);
+  let openMs = openBase.getTime();
+  if (openMs > now) {
+    openMs -= 24 * 60 * MIN;
+  }
+
+  const buildRow = ([id, region, name, grade, prob, initialDelayMin, respawnMin], isWorldBoss) => {
+    const respawnMs = respawnMin * MIN;
+    let nextSpawnAt = openMs + initialDelayMin * MIN;
+    let lastCutAt = openMs;
+    while (nextSpawnAt <= now) {
+      lastCutAt = nextSpawnAt;
+      nextSpawnAt += respawnMs;
+    }
+
+    return {
+      id,
+      region,
+      name,
+      prob,
+      grade,
+      isWorldBoss,
+      initialDelayMin,
+      respawnMin,
+      lastCutAt,
+      nextSpawnAt,
+      actionLocked: false,
+      missCount: 0,
+      expanded: false,
+      alerted: {},
+      items: []
+    };
+  };
+
+  return [
+    ...ADEN_WORLD_BOSS_PRESETS.map((row) => buildRow(row, false)),
+    ...WORLD_BOSS_PRESETS.map((row) => buildRow(row, true))
+  ];
+}
+
+export function createInitialSettlements(now = Date.now()) {
+  return [
+    {
+      id: 's1',
+      killTime: now - 3 * 3600 * 1000,
+      bossName: '자켄',
+      prob: 100,
+      bossStage: 'true_awakened',
+      grade: 'mythic',
+      itemName: '아스타로트',
+      amount: 34000,
+      memo: '김전사, 박궁수, 이법사, 한기사, 송마법 / 혈맹 2파티 거래소 판매 완료',
+      settled: false
+    },
+    {
+      id: 's2',
+      killTime: now - 7 * 3600 * 1000,
+      bossName: '드래곤 비스트',
+      prob: 50,
+      bossStage: 'awakened',
+      grade: 'legend',
+      itemName: '발라카스 커터',
+      amount: 14500,
+      memo: '김전사, 최힐러, 정단검, 오오브, 윤창병 / 정산 대기',
+      settled: false
+    },
+    {
+      id: 's3',
+      killTime: now - 26 * 3600 * 1000,
+      bossName: '카브리오',
+      prob: 100,
+      bossStage: 'normal',
+      grade: 'heroic',
+      itemName: '자켄의 망토',
+      amount: 6800,
+      memo: '박궁수, 이법사, 강이도, 서석궁 / 야간조 균등 분배',
+      settled: true
+    },
+    {
+      id: 's4',
+      killTime: now - 52 * 3600 * 1000,
+      bossName: '여왕개미',
+      prob: 70,
+      bossStage: 'normal',
+      grade: 'legend',
+      itemName: '여왕개미의 날개',
+      amount: 21000,
+      memo: '조대검, 임단검, 배지팡이 / 전원 참여 우편 정산 완료',
+      settled: true
+    }
+  ];
+}

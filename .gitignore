@@ -11,6 +11,8 @@ dist-ssr/
 !.env.example
 *.pem
 *.key
+*.dpapi
+.plaync.key.dpapi
 *.crt
 *.p12
 *.pfx
@@ -26,7 +28,12 @@ authkey*
 *.db-wal
 *.sqlite
 *.sqlite3
-data/
+/data/
+Gemini_Generated_Gif.gif
+public/item-icons/
+improvememt/image/icons/
+improvememt/image data/items_detail_db.json
+improvememt/image data/items_detail_db.ndjson
 
 # Logs
 logs/

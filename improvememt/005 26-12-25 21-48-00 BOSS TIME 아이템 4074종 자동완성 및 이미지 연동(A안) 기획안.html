@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS TIME — 아이템 4,074종 자동완성 및 이미지 연동(A안) 기획안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-main: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    --font-mono: 'Cascadia Code', 'Consolas', monospace;
+    --bg: #131722;
+    --bg-header: #181D2B;
+    --bg-card: #1C2232;
+    --bg-sub: #151A26;
+    --bg-code: #0F131D;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(129, 140, 248, 0.44);
+    --text: #F1F5F9;
+    --text-sub: #A3B1C6;
+    --text-muted: #6C7A93;
+    --accent: #818CF8;
+    --accent-soft: rgba(129, 140, 248, 0.16);
+    --ok: #4ADE80;
+    --mythic: #EAB308;
+    --legend: #A855F7;
+    --heroic: #EF4444;
+    --rare: #3B82F6;
+    --uncommon: #22C55E;
+    --common: #94A3B8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: var(--font-main);
+    font-size: 13.5px;
+    line-height: 1.55;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(24, 29, 43, 0.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .top-bar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    height: 48px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .doc-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .doc-ver {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .toc-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .toc-link {
+    text-decoration: none;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .toc-link:hover { background: var(--accent-soft); color: var(--text); }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    scroll-margin-top: 64px;
+  }
+
+  .section-head {
+    padding: 12px 18px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sec-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+
+  .section-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-card {
+    background: var(--bg-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+  .kpi-val { font-size: 15px; font-weight: 700; color: var(--text); }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.ok { color: var(--ok); }
+  .kpi-sub { font-size: 11.5px; color: var(--text-sub); }
+
+  /* Grade Distribution Strip */
+  .grade-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .grade-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--bg-sub);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .g-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th, td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  th {
+    background: var(--bg-sub);
+    color: var(--text-sub);
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+  .col-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #C7D2FE;
+    white-space: nowrap;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .info-panel {
+    background: var(--bg-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .info-panel-title { font-size: 13px; font-weight: 700; color: var(--text); }
+
+  .spec-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+  }
+
+  .spec-list li { display: flex; align-items: baseline; gap: 8px; }
+
+  .spec-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    transform: translateY(-2px);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: var(--bg-code);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #C7D2FE;
+  }
+
+  /* Flow Diagram */
+  .flow-wrap {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    overflow-x: auto;
+  }
+
+  /* Live Interactive Preview Simulator */
+  .demo-shell {
+    background: var(--bg-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .demo-shell.stealth-mode .demo-thumb-box,
+  .demo-shell.stealth-mode .ac-mini-icon {
+    display: none;
+  }
+
+  .demo-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .demo-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 260px;
+    max-width: 440px;
+  }
+
+  .demo-input {
+    width: 100%;
+    height: 34px;
+    background: var(--bg-code);
+    border: 1px solid var(--border-hover);
+    border-radius: 7px;
+    padding: 0 12px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .demo-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .demo-ac {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    background: rgba(28, 34, 50, 0.88);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 7px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 40;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s ease;
+  }
+
+  .demo-ac.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .demo-ac-row {
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+
+  .demo-ac-row:last-child { border-bottom: none; }
+  .demo-ac-row:hover, .demo-ac-row.active { background: var(--accent-soft); }
+
+  .demo-ac-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ac-mini-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    background: var(--bg-code);
+    flex-shrink: 0;
+  }
+
+  .demo-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    height: 30px;
+    padding: 0 12px 1px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .demo-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+
+  .demo-preview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .demo-slot-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .demo-thumb-box {
+    flex-shrink: 0;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-code);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .demo-thumb-box.s54 { width: 54px; height: 54px; }
+  .demo-thumb-box.s58 { width: 58px; height: 58px; }
+  .demo-thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .demo-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .demo-meta-label { font-size: 11px; color: var(--text-muted); }
+  .demo-meta-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .demo-meta-file { font-size: 11px; font-family: var(--font-mono); color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .dup-thumb {
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  @media (max-width: 860px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .demo-preview-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="top-bar-inner">
+    <div class="doc-brand">
+      <span>BOSS TIME</span>
+      <span class="doc-ver">005 A안 — 4,074종 아이템 자동완성·이미지 연동</span>
+    </div>
+    <nav class="toc-nav">
+      <a class="toc-link" href="#sec-stats">수집 현황</a>
+      <a class="toc-link" href="#sec-arch">A안 구조</a>
+      <a class="toc-link" href="#sec-dedup">아이콘 중복제거</a>
+      <a class="toc-link" href="#sec-search">자동완성 규칙</a>
+      <a class="toc-link" href="#sec-files">수정 대상 파일</a>
+      <a class="toc-link" href="#sec-demo">라이브 미리보기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 1. ARCHIVE STATS -->
+  <section class="section" id="sec-stats">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">01</span> 아카이브 실측 데이터 현황</h2>
+    </div>
+    <div class="section-body">
+      <div class="kpi-grid tabular">
+        <div class="kpi-card">
+          <span class="kpi-label">수집 아이템 / 자동완성 고유명</span>
+          <span class="kpi-val accent">4,074종 / 4,038종</span>
+          <span class="kpi-sub">동일명·동일등급 36건 통합</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">원본 PNG 폴더 (icons/)</span>
+          <span class="kpi-val">4,074개 (320.6 MB)</span>
+          <span class="kpi-sub">탐색기 확인용 원본 보존</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">고유 아이콘 (해시 중복제거)</span>
+          <span class="kpi-val ok">1,805개 (137.2 MB)</span>
+          <span class="kpi-sub">57% 절감 · 매칭 100% 동일</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">경량 자동완성 인덱스 JSON</span>
+          <span class="kpi-val">~260 KB</span>
+          <span class="kpi-sub">브라우저 메모리 검색 &lt; 1ms</span>
+        </div>
+      </div>
+
+      <div class="grade-strip tabular">
+        <span class="grade-pill"><span class="g-dot" style="background:var(--mythic)"></span>신화 <strong>239</strong></span>
+        <span class="grade-pill"><span class="g-dot" style="background:var(--legend)"></span>전설 <strong>890</strong></span>
+        <span class="grade-pill"><span class="g-dot" style="background:var(--heroic)"></span>영웅 <strong>1,253</strong></span>
+        <span class="grade-pill"><span class="g-dot" style="background:var(--rare)"></span>희귀 <strong>743</strong></span>
+        <span class="grade-pill"><span class="g-dot" style="background:var(--uncommon)"></span>고급 <strong>484</strong></span>
+        <span class="grade-pill"><span class="g-dot" style="background:var(--common)"></span>일반 <strong>465</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. A-PLAN ARCHITECTURE -->
+  <section class="section" id="sec-arch">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">02</span> A안 연동 아키텍처 (React + Vite 즉시 연동)</h2>
+    </div>
+    <div class="section-body">
+      <div class="flow-wrap">
+        <svg width="1040" height="150" viewBox="0 0 1040 150" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:940px">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#818CF8"/>
+            </marker>
+          </defs>
+
+          <rect x="12" y="24" width="218" height="102" rx="8" fill="#181D2B" stroke="#334155" stroke-width="1.3"/>
+          <text x="26" y="48" fill="#F1F5F9" font-size="12.5" font-weight="700" font-family="Noto Sans KR, sans-serif">원본 아카이브 (보존)</text>
+          <text x="26" y="70" fill="#A3B1C6" font-size="11.5" font-family="Cascadia Code, monospace">improvememt/image/</text>
+          <text x="26" y="89" fill="#94A3B8" font-size="11.5" font-family="Cascadia Code, monospace">items.json (4,074)</text>
+          <text x="26" y="108" fill="#94A3B8" font-size="11.5" font-family="Cascadia Code, monospace">icons/*.png (320MB)</text>
+
+          <line x1="230" y1="75" x2="274" y2="75" stroke="#818CF8" stroke-width="1.6" marker-end="url(#arr)"/>
+
+          <rect x="278" y="24" width="224" height="102" rx="8" fill="#181D2B" stroke="#818CF8" stroke-width="1.4"/>
+          <text x="292" y="48" fill="#C7D2FE" font-size="12.5" font-weight="700" font-family="Noto Sans KR, sans-serif">인덱스 빌드 스크립트</text>
+          <text x="292" y="70" fill="#A3B1C6" font-size="11.5" font-family="Cascadia Code, monospace">scripts/sync-items.mjs</text>
+          <text x="292" y="89" fill="#94A3B8" font-size="11.5" font-family="Noto Sans KR, sans-serif">1) 해시별 고유 1,805개 추출</text>
+          <text x="292" y="108" fill="#94A3B8" font-size="11.5" font-family="Noto Sans KR, sans-serif">2) 동일명·등급 중복 정리</text>
+
+          <line x1="502" y1="52" x2="548" y2="44" stroke="#818CF8" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="502" y1="98" x2="548" y2="106" stroke="#4ADE80" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="552" y="14" width="218" height="54" rx="7" fill="#181D2B" stroke="#818CF8" stroke-width="1.2"/>
+          <text x="564" y="36" fill="#F1F5F9" font-size="12" font-weight="700" font-family="Cascadia Code, monospace">src/data/itemsIndex.json</text>
+          <text x="564" y="55" fill="#94A3B8" font-size="11.5" font-family="Noto Sans KR, sans-serif">4,038종 경량 검색 색인 (~260KB)</text>
+
+          <rect x="552" y="82" width="218" height="54" rx="7" fill="#181D2B" stroke="#4ADE80" stroke-width="1.2"/>
+          <text x="564" y="104" fill="#F1F5F9" font-size="12" font-weight="700" font-family="Cascadia Code, monospace">public/item-icons/*.png</text>
+          <text x="564" y="123" fill="#94A3B8" font-size="11.5" font-family="Noto Sans KR, sans-serif">고유 1,805개 정적 서빙 (캐시 0ms)</text>
+
+          <line x1="770" y1="41" x2="816" y2="62" stroke="#818CF8" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="770" y1="109" x2="816" y2="88" stroke="#4ADE80" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="820" y="24" width="206" height="102" rx="8" fill="#181D2B" stroke="#E2E8F0" stroke-width="1.3"/>
+          <text x="834" y="48" fill="#F1F5F9" font-size="12.5" font-weight="700" font-family="Noto Sans KR, sans-serif">BOSS TIME React 앱</text>
+          <text x="834" y="70" fill="#CBD5E1" font-size="11.5" font-family="Noto Sans KR, sans-serif">· 스케줄 자동완성 + 54×54</text>
+          <text x="834" y="89" fill="#CBD5E1" font-size="11.5" font-family="Noto Sans KR, sans-serif">· 정산 필터 + 58×58 이미지</text>
+          <text x="834" y="108" fill="#94A3B8" font-size="11.5" font-family="Noto Sans KR, sans-serif">· 스프레드시트 모드 자동 숨김</text>
+        </svg>
+      </div>
+
+      <div class="grid-2">
+        <div class="info-panel">
+          <div class="info-panel-title">인덱스 JSON 경량 포맷 (1항목당 ~60B)</div>
+          <pre style="padding:9px 11px;background:var(--bg-code);border-radius:6px;border:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;color:#DCE4F2">{
+  "n": "발라카스 커터 (초월 +1)",
+  "c": "ㅂㄹㅋㅅ ㅋㅌ (ㅊㅇ +1)",
+  "g": "mythic",
+  "i": "a1b2c3d4e5f6.png"
+}</pre>
+        </div>
+        <div class="info-panel">
+          <div class="info-panel-title">Git 저장소 보호 (.gitignore)</div>
+          <ul class="spec-list">
+            <li><span class="spec-dot"></span><span><code>public/item-icons/</code> 및 <code>improvememt/image/icons/</code>는 대용량 이미지이므로 <code>.gitignore</code>에 제외</span></li>
+            <li><span class="spec-dot"></span><span>크롤링·동기화 스크립트(<code>crawler.mjs</code>, <code>sync-items.mjs</code>)와 <code>itemsIndex.json</code>만 버전 관리</span></li>
+            <li><span class="spec-dot"></span><span>향후 B안(SQLite) 전환 시 <code>itemsIndex.json</code> 조회부만 API 호출로 교체하면 UI 변경 0건</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DEDUP MAPPING EXAMPLES -->
+  <section class="section" id="sec-dedup">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">03</span> 실측 중복 아이콘 1:1 매칭 검증</h2>
+    </div>
+    <div class="section-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>아이콘</th>
+              <th>공유 이미지 키 (1개 파일)</th>
+              <th>공유 아이템 수</th>
+              <th>개별 매칭되는 아이템명 예시 (모두 독립 검색)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><img class="dup-thumb" src="./image/icons/100110001_발라카스 커터.png" alt=""></td>
+              <td class="col-mono">Icon_WP_Sword_G1_001.png</td>
+              <td class="tabular">초월 시리즈 공유</td>
+              <td><code>발라카스 커터</code>, <code>발라카스 커터 (초월 +1)</code>, <code>발라카스 커터 (초월 +2)</code> ...</td>
+            </tr>
+            <tr>
+              <td><img class="dup-thumb" src="./image/icons/502220002_오르펜의 혼.png" alt=""></td>
+              <td class="col-mono">Icon_Item_Usable_MonsterSoul_Stone_05.png</td>
+              <td class="tabular">전설 혼 공유</td>
+              <td><code>오르펜의 혼</code>, <code>여왕개미의 혼</code>, <code>코어 수스켑터의 혼</code>, <code>자켄의 혼</code></td>
+            </tr>
+            <tr>
+              <td><img class="dup-thumb" src="./image/icons/600712009_스킬북 제작 아크스톤 (전설).png" alt=""></td>
+              <td class="col-mono">Icon_Item_Usable_ArtifactCard_04.png</td>
+              <td class="tabular"><strong>195종</strong></td>
+              <td><code>뱅가드:보호Ⅱ</code>, <code>파워 스트라이크:맹공</code>, <code>헤이트:맹공Ⅱ</code>, <code>레트리뷰션:맹공</code> ...</td>
+            </tr>
+            <tr>
+              <td><img class="dup-thumb" src="./image/icons/500720011_자켄의 금화.png" alt=""></td>
+              <td class="col-mono">동일명·등급 중복 (36건)</td>
+              <td class="tabular">2개 → 1개로 정리</td>
+              <td><code>자켄의 금화</code> (500720011 / 500720071) → 자동완성에는 1회만 노출</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. AUTOCOMPLETE SEARCH RULES -->
+  <section class="section" id="sec-search">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">04</span> 자동완성 검색 우선순위 및 UI 동작 규칙</h2>
+    </div>
+    <div class="section-body">
+      <div class="grid-2">
+        <div class="info-panel">
+          <div class="info-panel-title">검색 점수 정렬 순서 (상위 20건)</div>
+          <ul class="spec-list">
+            <li><span class="spec-dot"></span><span><strong>1순위</strong>: 입력어로 시작하는 아이템 (<code>발라</code> → <code>발라카스 커터</code>)</span></li>
+            <li><span class="spec-dot"></span><span><strong>2순위</strong>: 입력어를 포함하는 아이템 (<code>커터</code> → <code>발라카스 커터</code>)</span></li>
+            <li><span class="spec-dot"></span><span><strong>3순위</strong>: 초성 전방·부분 일치 (<code>ㅂㄹㅋㅅ</code> → <code>발라카스 커터</code>)</span></li>
+            <li><span class="spec-dot"></span><span><strong>동점 기준</strong>: 등급 높은 순 (신화 → 전설 → 영웅 → 희귀 → 고급 → 일반)</span></li>
+          </ul>
+        </div>
+        <div class="info-panel">
+          <div class="info-panel-title">UI·키보드 및 예외 처리</div>
+          <ul class="spec-list">
+            <li><span class="spec-dot"></span><span>기존 키보드 규격 유지: <code>↑/↓</code> 이동, <code>Tab</code>/<code>Enter</code> 확정, 휠 스크롤 유지</span></li>
+            <li><span class="spec-dot"></span><span>자동완성 목록 각 행에 <strong>22×22 실제 아이콘 + 아이템명 + 등급 점</strong> 표시</span></li>
+            <li><span class="spec-dot"></span><span>목록에 없는 임의 텍스트 입력 시 기존 벡터 SVG 플레이스홀더로 안전 폴백</span></li>
+            <li><span class="spec-dot"></span><span><strong>스프레드시트 테마</strong> 활성화 시 자동완성·카드 내 모든 <code>&lt;img&gt;</code> 자동 숨김</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MODIFIED FILES -->
+  <section class="section" id="sec-files">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">05</span> React 프로젝트 변경 대상 파일</h2>
+    </div>
+    <div class="section-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>파일 경로</th><th>작업</th><th>변경 내용</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-mono">scripts/sync-items.mjs</td>
+              <td>신규</td>
+              <td><code>improvememt/image/items.json</code> → 고유 1,805개 PNG 복사(<code>public/item-icons/</code>) + <code>src/data/itemsIndex.json</code> 생성</td>
+            </tr>
+            <tr>
+              <td class="col-mono">src/data/catalog.js</td>
+              <td>수정</td>
+              <td>하드코딩 16종 제거 → 4,038종 <code>itemsIndex.json</code> 로드 및 <code>searchItems(query)</code>, <code>findItemByName(name)</code> 제공</td>
+            </tr>
+            <tr>
+              <td class="col-mono">src/components/ItemArt.jsx</td>
+              <td>수정</td>
+              <td>매칭 아이템 존재 시 <code>&lt;img src="/item-icons/..." loading="lazy" /&gt;</code> 렌더링 + 등급 프레임 적용 (미매칭 시 SVG 폴백)</td>
+            </tr>
+            <tr>
+              <td class="col-mono">src/components/AutocompletePortal.jsx</td>
+              <td>수정</td>
+              <td>후보 항목에 <code>iconUrl</code> 있으면 22×22 미니 아이콘 표시 (스프레드시트 모드 자동 숨김)</td>
+            </tr>
+            <tr>
+              <td class="col-mono">src/components/ScheduleView.jsx / SettlementView.jsx</td>
+              <td>수정</td>
+              <td>아이템 검색·정산 필터 후보 함수를 <code>searchItems()</code>로 교체</td>
+            </tr>
+            <tr>
+              <td class="col-mono">.gitignore</td>
+              <td>수정</td>
+              <td><code>public/item-icons/</code>, <code>improvememt/image/icons/</code> 대용량 바이너리 제외 추가</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. INTERACTIVE LIVE PREVIEW (Uses real local ./image/icons/ PNGs!) -->
+  <section class="section" id="sec-demo">
+    <div class="section-head">
+      <h2 class="section-title"><span class="sec-num">06</span> 실제 아카이브 이미지 라이브 동작 미리보기</h2>
+      <button class="demo-btn" type="button" id="toggleStealthBtn">스프레드시트 숨김 테스트</button>
+    </div>
+    <div class="section-body">
+      <div class="demo-shell" id="demoShell">
+        <div class="demo-toolbar">
+          <div class="demo-search-wrap">
+            <input
+              class="demo-input"
+              id="demoSearchInput"
+              type="text"
+              placeholder="아이템명 또는 초성 입력 (예: 발라카스, 초월, 오르펜, ㅂㄹㅋㅅ, ㅇㄹㅍ)"
+              autocomplete="off"
+            >
+            <div class="demo-ac" id="demoAc"></div>
+          </div>
+          <span style="font-size:12px;color:var(--text-muted)">↑/↓ 이동 · Tab/Enter 선택</span>
+        </div>
+
+        <div class="demo-preview-grid">
+          <div class="demo-slot-card">
+            <div class="demo-thumb-box s54" id="demoSlot54"></div>
+            <div class="demo-meta">
+              <span class="demo-meta-label">스케줄 펼침 슬롯 (54×54)</span>
+              <span class="demo-meta-name" id="demoName54">발라카스 커터</span>
+              <span class="demo-meta-file" id="demoFile54">공유 아이콘: Icon_WP_Sword_G1_001.png</span>
+            </div>
+          </div>
+
+          <div class="demo-slot-card">
+            <div class="demo-thumb-box s58" id="demoSlot58"></div>
+            <div class="demo-meta">
+              <span class="demo-meta-label">정산 카드 슬롯 (58×58)</span>
+              <span class="demo-meta-name" id="demoName58">발라카스 커터</span>
+              <span class="demo-meta-file" id="demoFile58">등급: 신화 · 분류: 무기</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const GRADE_COLOR = {
+    mythic: '#EAB308',
+    legend: '#A855F7',
+    heroic: '#EF4444',
+    rare: '#3B82F6',
+    uncommon: '#22C55E',
+    common: '#94A3B8'
+  };
+
+  // Real samples pointing directly to ./image/icons/*.png archived in E:\BOSS TIME\improvememt\image\icons
+  const DEMO_ITEMS = [
+    { name: '발라카스 커터', chosung: 'ㅂㄹㅋㅅ ㅋㅌ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100110001_발라카스 커터.png', iconKey: 'Icon_WP_Sword_G1_001.png' },
+    { name: '발라카스 커터 (초월 +1)', chosung: 'ㅂㄹㅋㅅ ㅋㅌ (ㅊㅇ +1)', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/160110001_발라카스 커터 (초월 +1).png', iconKey: 'Icon_WP_Sword_G1_001.png' },
+    { name: '안타라스 슬래셔', chosung: 'ㅇㅌㄹㅅ ㅅㄹㅅ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100210001_안타라스 슬래셔.png', iconKey: 'Icon_WP_DualWeapon_G1_001.png' },
+    { name: '린드비오르 셰이퍼', chosung: 'ㄹㄷㅂㅇㄹ ㅅㅇㅍ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100310001_린드비오르 셰이퍼.png', iconKey: 'Icon_WP_Dagger_G1_001.png' },
+    { name: '안타라스 스로워', chosung: 'ㅇㅌㄹㅅ ㅅㄹㅇ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100410001_안타라스 스로워.png', iconKey: 'Icon_WP_Bow_G1_001.png' },
+    { name: '발라카스 레트리뷰터', chosung: 'ㅂㄹㅋㅅ ㄹㅌㄹㅂㅌ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100510001_발라카스 레트리뷰터.png', iconKey: 'Icon_WP_Staff_G1_001.png' },
+    { name: '린드비오르 캐스터', chosung: 'ㄹㄷㅂㅇㄹ ㅋㅅㅌ', grade: 'mythic', gradeName: '신화', category: '무기', file: './image/icons/100610001_린드비오르 캐스터.png', iconKey: 'Icon_WP_Orb_G1_001.png' },
+    { name: '스킬북 제작 아크스톤 (신화)', chosung: 'ㅅㅋㅂ ㅈㅈ ㅇㅋㅅㅌ (ㅅㅎ)', grade: 'mythic', gradeName: '신화', category: '기타', file: './image/icons/600711009_스킬북 제작 아크스톤 (신화).png', iconKey: 'Icon_Item_misc_craft_prob_add_mythic_03.png' },
+    { name: '오르펜의 칼날', chosung: 'ㅇㄹㅍㅇ ㅋㄴ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/500720002_오르펜의 칼날.png', iconKey: 'Icon_Item_Usable_Giveitem_Quest_Orfen.png' },
+    { name: '오르펜의 혼', chosung: 'ㅇㄹㅍㅇ ㅎ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/502220002_오르펜의 혼.png', iconKey: 'Icon_Item_Usable_MonsterSoul_Stone_05.png' },
+    { name: '여왕개미의 혼', chosung: 'ㅇㅇㄱㅁㅇ ㅎ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/502220004_여왕개미의 혼.png', iconKey: 'Icon_Item_Usable_MonsterSoul_Stone_05.png' },
+    { name: '코어 수스켑터의 혼', chosung: 'ㅋㅇ ㅅㅅㅋㅌㅇ ㅎ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/502220009_코어 수스켑터의 혼.png', iconKey: 'Icon_Item_Usable_MonsterSoul_Stone_05.png' },
+    { name: '자켄의 혼', chosung: 'ㅈㅋㅇ ㅎ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/502220020_자켄의 혼.png', iconKey: 'Icon_Item_Usable_MonsterSoul_Stone_05.png' },
+    { name: '자켄의 금화', chosung: 'ㅈㅋㅇ ㄱㅎ', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/500720011_자켄의 금화.png', iconKey: 'Icon_Item_Usable_Giveitem_Quest_Zaken.png' },
+    { name: '스킬북 제작 아크스톤 (전설)', chosung: 'ㅅㅋㅂ ㅈㅈ ㅇㅋㅅㅌ (ㅈㅅ)', grade: 'legend', gradeName: '전설', category: '기타', file: './image/icons/600712009_스킬북 제작 아크스톤 (전설).png', iconKey: 'Icon_Item_misc_craft_prob_add_legendary_03.png' },
+    { name: '자켄의 망토', chosung: 'ㅈㅋㅇ ㅁㅌ', grade: 'heroic', gradeName: '영웅', category: '방어구', file: './image/icons/200630002_자켄의 망토.png', iconKey: 'Icon_AR_Cape_G3_004.png' },
+    { name: '여왕개미의 날개', chosung: 'ㅇㅇㄱㅁㅇ ㄴㄱ', grade: 'heroic', gradeName: '영웅', category: '방어구', file: './image/icons/200630004_여왕개미의 날개.png', iconKey: 'Icon_AR_Cape_G3_002.png' }
+  ];
+
+  const input = document.getElementById('demoSearchInput');
+  const ac = document.getElementById('demoAc');
+  const slot54 = document.getElementById('demoSlot54');
+  const slot58 = document.getElementById('demoSlot58');
+  const name54 = document.getElementById('demoName54');
+  const name58 = document.getElementById('demoName58');
+  const file54 = document.getElementById('demoFile54');
+  const file58 = document.getElementById('demoFile58');
+  const demoShell = document.getElementById('demoShell');
+  const stealthBtn = document.getElementById('toggleStealthBtn');
+
+  let matches = [];
+  let selectedIdx = 0;
+
+  function selectItem(item) {
+    slot54.innerHTML = `<img src="${item.file}" alt="">`;
+    slot58.innerHTML = `<img src="${item.file}" alt="">`;
+    name54.textContent = item.name;
+    name58.textContent = item.name;
+    file54.textContent = `공유 아이콘: ${item.iconKey}`;
+    file58.textContent = `등급: ${item.gradeName} · 분류: ${item.category}`;
+    input.value = item.name;
+    ac.classList.remove('open');
+  }
+
+  function renderMatches() {
+    const q = input.value.trim().toLowerCase();
+    matches = DEMO_ITEMS.filter(it =>
+      !q || it.name.toLowerCase().includes(q) || it.chosung.includes(q)
+    );
+    if (!matches.length) {
+      ac.classList.remove('open');
+      return;
+    }
+    if (selectedIdx >= matches.length) selectedIdx = 0;
+    ac.innerHTML = matches.map((it, i) => `
+      <div class="demo-ac-row${i === selectedIdx ? ' active' : ''}" data-idx="${i}">
+        <span class="demo-ac-left">
+          <img class="ac-mini-icon" src="${it.file}" alt="">
+          <span>${it.name}</span>
+        </span>
+        <span class="g-dot" style="background:${GRADE_COLOR[it.grade]}"></span>
+      </div>
+    `).join('');
+    ac.classList.add('open');
+
+    ac.querySelectorAll('.demo-ac-row').forEach(el => {
+      el.addEventListener('mousedown', e => {
+        e.preventDefault();
+        selectItem(matches[Number(el.dataset.idx)]);
+      });
+    });
+  }
+
+  input.addEventListener('focus', () => { selectedIdx = 0; renderMatches(); });
+  input.addEventListener('input', () => { selectedIdx = 0; renderMatches(); });
+  input.addEventListener('keydown', e => {
+    const open = ac.classList.contains('open') && matches.length > 0;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) { selectedIdx = 0; renderMatches(); }
+      else { selectedIdx = (selectedIdx + 1) % matches.length; renderMatches(); }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) { selectedIdx = matches.length - 1; renderMatches(); }
+      else { selectedIdx = (selectedIdx - 1 + matches.length) % matches.length; renderMatches(); }
+    } else if ((e.key === 'Tab' || e.key === 'Enter') && open) {
+      e.preventDefault();
+      selectItem(matches[selectedIdx] || matches[0]);
+    } else if (e.key === 'Escape') {
+      ac.classList.remove('open');
+    }
+  });
+  input.addEventListener('blur', () => setTimeout(() => ac.classList.remove('open'), 130));
+
+  stealthBtn.addEventListener('click', () => {
+    const on = demoShell.classList.toggle('stealth-mode');
+    stealthBtn.classList.toggle('active', on);
+  });
+
+  selectItem(DEMO_ITEMS[0]);
+})();
+</script>
+</body>
+</html>

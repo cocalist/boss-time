@@ -81,3 +81,35 @@ export function buildAlertLines(boss, minutesLeft, contentMode = 'full') {
     line2: `${boss.region || '지역 미지정'} · ${formatHMS(boss.nextSpawnAt)} 등장 예정`
   };
 }
+
+export function formatKoreanDuration(ms) {
+  const totalMin = Math.max(1, Math.ceil(ms / 60000));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0 && m > 0) return `${h}시간 ${m}분 후`;
+  if (h > 0) return `${h}시간 후`;
+  return `${m}분 후`;
+}
+
+export function formatThresholdLabel(thresholdMin) {
+  if (thresholdMin === 60) return '1시간';
+  if (thresholdMin === 120) return '2시간';
+  return `${thresholdMin}분`;
+}
+
+export function buildDelayAlertLines(boss, thresholdMin, nowMs, contentMode = 'full') {
+  const thresholdLabel = formatThresholdLabel(thresholdMin);
+  const remainKor = formatKoreanDuration(boss.nextSpawnAt - nowMs);
+  if (contentMode === 'remain') {
+    return {
+      line1: `${thresholdLabel} 미만 등장 보스 없음 · ${remainKor}`,
+      line2: `${formatHMS(boss.nextSpawnAt)} 다음 보스 등장 예정`,
+      spoken: `${thresholdLabel} 미만 등장 보스가 없습니다. 다음 보스는 ${remainKor} 등장 예정입니다.`
+    };
+  }
+  return {
+    line1: `${thresholdLabel} 미만 보스 없음 · 다음 ${boss.name} ${boss.prob}%`,
+    line2: `${boss.region || '지역 미지정'} · ${formatHMS(boss.nextSpawnAt)} (${remainKor})`,
+    spoken: `${thresholdLabel} 미만 등장 보스가 없습니다. 다음 보스는 ${boss.name}, ${remainKor} 등장 예정입니다.`
+  };
+}

@@ -10,6 +10,13 @@ const ALERT_CHIPS = [
   { min: 5, label: '5분' }
 ];
 
+const DELAY_ALERT_OPTIONS = [
+  { min: 30, label: '30분(미만)' },
+  { min: 60, label: '1시간(미만)' },
+  { min: 120, label: '2시간(미만)' },
+  { min: 0, label: 'OFF' }
+];
+
 export default function SettingsView({
   settings,
   sampleBoss,
@@ -23,7 +30,8 @@ export default function SettingsView({
     region: '포자의 바다',
     nextSpawnAt: Date.now() + 5 * MIN
   };
-  const { line1, line2 } = buildAlertLines(previewTarget, 5, settings.alertContent);
+  const previewMin = [0, 1, 2, 3, 5].find((m) => settings.alertMins[m]) ?? 5;
+  const { line1, line2 } = buildAlertLines(previewTarget, previewMin, settings.alertContent);
 
   const toggleAlertMin = (m) => {
     onUpdateSettings({
@@ -50,9 +58,25 @@ export default function SettingsView({
                 {c.label}
               </button>
             ))}
-            <button className="btn" type="button" onClick={onTestAlert}>
+            <button className="btn" type="button" onClick={() => onTestAlert(previewMin)}>
               미리보기
             </button>
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <span className="setting-title">등장 지연 알림</span>
+          <div className="setting-control">
+            {DELAY_ALERT_OPTIONS.map((opt) => (
+              <button
+                key={opt.min}
+                type="button"
+                className={`chip-toggle${(settings.delayAlertMin ?? 0) === opt.min ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ delayAlertMin: opt.min })}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -80,14 +104,22 @@ export default function SettingsView({
 
         <div className="win-toast-preview">
           <div className="win-toast-card">
-            <div className="win-toast-icon">
-              <img src={iconSrc} alt="" />
+            <div className="win-toast-top">
+              <div className="win-toast-icon">
+                <img src={iconSrc} alt="" />
+              </div>
+              <div className="win-toast-text">
+                <div className="win-toast-title">BOSS TIME</div>
+                <div className="win-toast-line">{line1}</div>
+                <div className="win-toast-line sub">{line2}</div>
+              </div>
             </div>
-            <div className="win-toast-text">
-              <div className="win-toast-title">BOSS TIME</div>
-              <div className="win-toast-line">{line1}</div>
-              <div className="win-toast-line sub">{line2}</div>
-            </div>
+            {previewMin === 0 && (
+              <div className="win-toast-actions">
+                <span className="btn btn-cut toast-action-btn">컷</span>
+                <span className="btn btn-miss toast-action-btn">멍</span>
+              </div>
+            )}
           </div>
         </div>
 

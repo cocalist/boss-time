@@ -1,9 +1,28 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { GRADE_META, ITEM_CATALOG } from '../data/catalog';
-import { formatDateISO, formatHMS } from '../utils/time';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GRADE_META, findItemByName, getItemIconUrls } from '../data/catalog';
+import { formatDateISO, formatHMS, formatNumber } from '../utils/time';
 import AutocompletePortal from './AutocompletePortal';
 import DoubleClickField from './DoubleClickField';
+import HoldWaterButton from './HoldWaterButton';
 import ItemArt from './ItemArt';
+
+export function extractParticipantsFromMemo(memo) {
+  const raw = String(memo || '').trim();
+  if (!raw) return [];
+
+  // Only text before the first '/' is treated as participant user names;
+  // everything after the first '/' is plain memo text.
+  const slashIdx = raw.indexOf('/');
+  const usersPart = (slashIdx >= 0 ? raw.slice(0, slashIdx) : raw).trim();
+  if (!usersPart) return [];
+
+  const names = usersPart
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return [...new Set(names)];
+}
 
 function FilterAutocompleteInput({ label, value, onChange, getCandidates }) {
   const [open, setOpen] = useState(false);
@@ -100,8 +119,14 @@ export function SettlementFilterBar({ settlements, filters, onChangeFilter, onCl
       [...new Set(settlements.map((s) => s.itemName).filter(Boolean))]
         .filter((n) => !q || n.toLowerCase().includes(q))
         .map((n) => {
-          const cat = ITEM_CATALOG.find((i) => i.name === n);
-          return { label: n, color: cat ? GRADE_META[cat.grade].color : null };
+          const cat = findItemByName(n);
+          const urls = cat ? getItemIconUrls(cat) : { primary: '', fallback: '' };
+          return {
+            label: n,
+            color: cat ? (GRADE_META[cat.g] || GRADE_META.common).color : null,
+            iconUrl: urls.primary,
+            fallbackIconUrl: urls.fallback
+          };
         }),
     [settlements]
   );
@@ -110,10 +135,7 @@ export function SettlementFilterBar({ settlements, filters, onChangeFilter, onCl
     (q) => {
       const tokens = new Set();
       settlements.forEach((s) => {
-        (s.memo || '').split(/[\/,]/).forEach((t) => {
-          const clean = t.trim();
-          if (clean) tokens.add(clean);
-        });
+        extractParticipantsFromMemo(s.memo).forEach((name) => tokens.add(name));
       });
       return [...tokens]
         .filter((t) => !q || t.toLowerCase().includes(q))
@@ -282,12 +304,118 @@ const BOSS_STAGES = [
   { value: 'true_awakened', label: '진각성', cls: 'stage-true' }
 ];
 
+const SLOT_ITEM_HEIGHT = 22;
+const SLOT_DURATION_MS = 1450;
+
+function buildSlotReel(candidates, winner, prevWinner) {
+  const reelLen = candidates.length === 1 ? 8 : 18;
+  const reel = [];
+  let last = '';
+
+  for (let i = 0; i < reelLen - 1; i += 1) {
+    if (i === 0 && prevWinner && candidates.includes(prevWinner)) {
+      reel.push(prevWinner);
+      last = prevWinner;
+      continue;
+    }
+    if (candidates.length === 1) {
+      reel.push(candidates[0]);
+      last = candidates[0];
+      continue;
+    }
+    const pool = candidates.filter((c) => c !== last);
+    // Avoid matching final winner right before landing
+    const finalPool =
+      i === reelLen - 2 && pool.length > 1 ? pool.filter((c) => c !== winner) : pool;
+    const pick = finalPool[Math.floor(Math.random() * finalPool.length)] || candidates[0];
+    reel.push(pick);
+    last = pick;
+  }
+
+  reel.push(winner);
+  return reel;
+}
+
 export default function SettlementView({
   filteredSettlements,
   onUpdateMemo,
+  onUpdateAmount,
+  onSetWinner,
   onToggleSettled,
   onChangeBossStage
 }) {
+  const [slotMap, setSlotMap] = useState({});
+  const slotTimersRef = useRef({});
+  const slotRafsRef = useRef({});
+
+  const clearSlotFor = useCallback((id) => {
+    if (slotTimersRef.current[id]) {
+      clearTimeout(slotTimersRef.current[id]);
+      delete slotTimersRef.current[id];
+    }
+    if (slotRafsRef.current[id]) {
+      cancelAnimationFrame(slotRafsRef.current[id]);
+      delete slotRafsRef.current[id];
+    }
+    setSlotMap((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      Object.values(slotTimersRef.current).forEach(clearTimeout);
+      Object.values(slotRafsRef.current).forEach(cancelAnimationFrame);
+    };
+  }, []);
+
+  const handleDiceRoll = (item) => {
+    if (item.settled) return;
+    if (slotMap[item.id]?.spinning) return;
+
+    const candidates = extractParticipantsFromMemo(item.memo);
+    if (candidates.length === 0) {
+      onSetWinner(item.id, '후보 없음');
+      return;
+    }
+
+    const finalWinner = candidates[Math.floor(Math.random() * candidates.length)];
+    const reel = buildSlotReel(candidates, finalWinner, item.winner);
+    const rollKey = Date.now();
+
+    clearSlotFor(item.id);
+
+    setSlotMap((prev) => ({
+      ...prev,
+      [item.id]: { reel, active: false, spinning: true, rollKey }
+    }));
+
+    // Trigger CSS transition on next painted frame for smooth ease-out deceleration
+    slotRafsRef.current[item.id] = requestAnimationFrame(() => {
+      slotRafsRef.current[item.id] = requestAnimationFrame(() => {
+        setSlotMap((prev) =>
+          prev[item.id]?.rollKey === rollKey
+            ? { ...prev, [item.id]: { ...prev[item.id], active: true } }
+            : prev
+        );
+      });
+    });
+
+    slotTimersRef.current[item.id] = setTimeout(() => {
+      delete slotTimersRef.current[item.id];
+      onSetWinner(item.id, finalWinner);
+      setSlotMap((prev) => {
+        if (prev[item.id]?.rollKey !== rollKey) return prev;
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }, SLOT_DURATION_MS + 40);
+  };
+
   return (
     <div className="content-wrap">
       <div className="settlement-list" id="settlementList">
@@ -296,6 +424,8 @@ export default function SettlementView({
         ) : (
           filteredSettlements.map((item) => {
             const currentStage = item.bossStage || 'normal';
+            const slot = slotMap[item.id];
+            const isRolling = Boolean(slot?.spinning);
             return (
               <div key={item.id} className={`settle-card${item.settled ? ' done' : ''}`}>
                 <div className="settle-row">
@@ -331,26 +461,102 @@ export default function SettlementView({
                   <div className="settle-main-col settle-dim">
                     <div className="settle-top-line">
                       <span className="settle-item-name">{item.itemName || '아이템 미지정'}</span>
-                      <span className="settle-amount tabular">
-                        {Number(item.amount || 0).toLocaleString('ko-KR')} 다이아
-                      </span>
+                      <DoubleClickField
+                        className="settle-amount-box"
+                        tabular
+                        numericOnly
+                        value={item.amount ? String(item.amount) : ''}
+                        displayText={item.amount ? `${formatNumber(item.amount)} 다이아` : ''}
+                        placeholder="0 다이아"
+                        inputPlaceholder="숫자 입력"
+                        onCommit={(val) => {
+                          const n = Number(String(val).replace(/[^\d]/g, ''));
+                          onUpdateAmount(item.id, n > 0 ? n : 0);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className={`dice-btn${isRolling ? ' rolling' : ''}`}
+                        disabled={item.settled || isRolling}
+                        title={
+                          item.settled
+                            ? '정산 완료된 아이템은 주사위를 돌릴 수 없습니다'
+                            : '참여자 랜덤 추첨'
+                        }
+                        aria-label="참여자 랜덤 추첨"
+                        onClick={() => handleDiceRoll(item)}
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="3" />
+                          <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                          <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                          <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                          <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                      </button>
+                      {slot ? (
+                        <div className="dice-slot-window" key={slot.rollKey}>
+                          <div className="dice-slot-viewport">
+                            <div
+                              className={`dice-slot-reel${slot.active ? ' spun' : ''}`}
+                              style={{
+                                transform: slot.active
+                                  ? `translateY(-${(slot.reel.length - 1) * SLOT_ITEM_HEIGHT}px)`
+                                  : 'translateY(0px)'
+                              }}
+                            >
+                              {slot.reel.map((name, i) => (
+                                <span key={i} className="dice-slot-item">
+                                  {name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        item.winner && (
+                          <span
+                            className={`dice-winner-badge${item.winner === '후보 없음' ? ' empty' : ''}`}
+                          >
+                            {item.winner}
+                          </span>
+                        )
+                      )}
                     </div>
                     <DoubleClickField
                       className="settle-memo-box"
                       value={item.memo}
                       displayText={item.memo}
-                      placeholder="참여자 및 메모"
+                      placeholder="참여자1, 참여자2 / 메모"
                       onCommit={(val) => onUpdateMemo(item.id, val.trim())}
                     />
                   </div>
 
-                  <button
-                    className="btn btn-settled"
-                    type="button"
-                    onClick={() => onToggleSettled(item.id)}
+                  <HoldWaterButton
+                    className={`btn btn-settled${item.settled ? ' is-done' : ' is-pending'}`}
+                    durationMs={item.settled ? 3000 : 1000}
+                    title={
+                      item.settled
+                        ? '3초간 누르면 미정산 상태로 되돌립니다'
+                        : '1초간 누르면 정산 완료 처리됩니다'
+                    }
+                    onComplete={() => {
+                      clearSlotFor(item.id);
+                      onToggleSettled(item.id);
+                    }}
                   >
                     {item.settled ? '완료됨' : '미정산'}
-                  </button>
+                  </HoldWaterButton>
                 </div>
               </div>
             );

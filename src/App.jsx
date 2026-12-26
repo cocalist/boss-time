@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BossSettingsModal from './components/BossSettingsModal';
+import DoubleClickField from './components/DoubleClickField';
 import GoogleSheetsBackdrop from './components/GoogleSheetsBackdrop';
-import PresenceTicker from './components/PresenceTicker';
 import ScheduleView, { ServerOpenBar } from './components/ScheduleView';
-import SettlementView, { SettlementDock, SettlementFilterBar } from './components/SettlementView';
+import SettlementView, {
+  SettlementDock,
+  SettlementFilterBar,
+  extractParticipantsFromMemo
+} from './components/SettlementView';
 import SettingsView from './components/SettingsView';
 import ToastStack from './components/ToastStack';
 import { createInitialBosses, createInitialSettlements } from './data/catalog';
 import {
   buildAlertLines,
+  buildDelayAlertLines,
   getWindowsBinaryIconDataURL,
   playAlertTone,
   speakAlert
@@ -24,13 +29,30 @@ const PEER_USERS = [
   { id: 'u7', name: '한기사', status: 'active' }
 ];
 
+const CLAN_STORAGE_KEY = 'boss_time_clan_v1';
+
+function loadInitialClanNames() {
+  try {
+    const raw = localStorage.getItem(CLAN_STORAGE_KEY);
+    if (!raw) return { clanName: '', allianceName: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      clanName: typeof parsed.clanName === 'string' ? parsed.clanName : '',
+      allianceName: typeof parsed.allianceName === 'string' ? parsed.allianceName : ''
+    };
+  } catch (_) {
+    return { clanName: '', allianceName: '' };
+  }
+}
+
 const DEFAULT_SETTINGS = {
   alertMins: { 0: true, 1: true, 2: false, 3: false, 5: true },
+  delayAlertMin: 30,
   alertContent: 'full',
   sound: true,
   soundVolume: 75,
-  voice: false,
-  voiceVolume: 80,
+  voice: true,
+  voiceVolume: 75,
   fontSize: 'md',
   theme: 'dark'
 };
@@ -55,6 +77,8 @@ export default function App() {
   const [dateStart, setDateStart] = useState(() => formatDateISO(Date.now() - 7 * 86400 * 1000));
   const [dateEnd, setDateEnd] = useState(() => formatDateISO(Date.now()));
   const [editingBossId, setEditingBossId] = useState(null);
+  const [clanNames, setClanNames] = useState(() => loadInitialClanNames());
+  const [showWorldBosses, setShowWorldBosses] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [localAway, setLocalAway] = useState(false);
 
@@ -65,11 +89,15 @@ export default function App() {
   const scrollTimerRef = useRef(null);
   const lastInteractionRef = useRef(Date.now());
   const lastUserInputRef = useRef(Date.now());
+  const lastDelayAlertKeyRef = useRef(null);
+  const toastTimersRef = useRef({});
   const settingsRef = useRef(settings);
   const bossesRef = useRef(bosses);
+  const showWorldBossesRef = useRef(showWorldBosses);
 
   settingsRef.current = settings;
   bossesRef.current = bosses;
+  showWorldBossesRef.current = showWorldBosses;
 
   // Global mouse/keyboard activity tracker (5+ min idle -> 자리비움)
   useEffect(() => {
@@ -106,62 +134,126 @@ export default function App() {
     lastInteractionRef.current = Date.now();
   }, []);
 
-  const pushFallbackToast = useCallback((line1, line2) => {
-    const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev, { id, line1, line2, closing: false }]);
+  const dismissToast = useCallback((id) => {
+    if (toastTimersRef.current[id]) {
+      clearTimeout(toastTimersRef.current[id]);
+      delete toastTimersRef.current[id];
+    }
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, closing: true } : t)));
     setTimeout(() => {
-      setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, closing: true } : t)));
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 240);
-    }, 4500);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 240);
   }, []);
+
+  const dismissSpawnToastsForBoss = useCallback(
+    (bossId) => {
+      setToasts((prev) => {
+        prev.forEach((t) => {
+          if (t.isSpawnAlert && t.bossId === bossId && toastTimersRef.current[t.id]) {
+            clearTimeout(toastTimersRef.current[t.id]);
+            delete toastTimersRef.current[t.id];
+          }
+        });
+        return prev.map((t) =>
+          t.isSpawnAlert && t.bossId === bossId ? { ...t, closing: true } : t
+        );
+      });
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => !(t.isSpawnAlert && t.bossId === bossId)));
+      }, 240);
+    },
+    []
+  );
+
+  const pushFallbackToast = useCallback(
+    (line1, line2, options = {}) => {
+      const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const isSpawnAlert = Boolean(options.isSpawnAlert);
+      const durationMs = isSpawnAlert ? 25000 : 4500;
+      setToasts((prev) => [
+        ...prev,
+        {
+          id,
+          title: options.title || 'BOSS TIME',
+          line1,
+          line2,
+          bossId: options.bossId || null,
+          isSpawnAlert,
+          closing: false
+        }
+      ]);
+      toastTimersRef.current[id] = setTimeout(() => {
+        delete toastTimersRef.current[id];
+        dismissToast(id);
+      }, durationMs);
+    },
+    [dismissToast]
+  );
 
   const triggerWindowsNotification = useCallback(
     (boss, minutesLeft) => {
       const cfg = settingsRef.current;
       const { line1, line2 } = buildAlertLines(boss, minutesLeft, cfg.alertContent);
+      const isSpawnAlert = minutesLeft === 0;
 
       if (cfg.sound) playAlertTone(cfg.soundVolume);
 
-      const spoken =
-        minutesLeft === 0
-          ? cfg.alertContent === 'remain'
-            ? '보스가 등장했습니다.'
-            : `${boss.name}, 지금 등장했습니다.`
-          : cfg.alertContent === 'remain'
-            ? `다음 보스 등장 ${minutesLeft}분 전입니다.`
-            : `${boss.name}, ${minutesLeft}분 후 등장 예정입니다.`;
+      const spoken = isSpawnAlert
+        ? cfg.alertContent === 'remain'
+          ? '보스가 등장했습니다.'
+          : `${boss.name}, 지금 등장했습니다.`
+        : cfg.alertContent === 'remain'
+          ? `다음 보스 등장 ${minutesLeft}분 전입니다.`
+          : `${boss.name}, ${minutesLeft}분 후 등장 예정입니다.`;
       speakAlert(spoken, cfg.voice, cfg.voiceVolume);
 
-      if ('Notification' in window) {
-        if (Notification.permission === 'granted') {
-          try {
-            new Notification('BOSS TIME', {
-              body: `${line1}\n${line2}`,
-              icon: iconSrc,
-              silent: !cfg.sound
-            });
-            return;
-          } catch (_) {}
-        } else if (Notification.permission === 'default') {
-          Notification.requestPermission()
-            .then((perm) => {
-              if (perm === 'granted') {
-                new Notification('BOSS TIME', {
-                  body: `${line1}\n${line2}`,
-                  icon: iconSrc,
-                  silent: !cfg.sound
-                });
-              } else {
-                pushFallbackToast(line1, line2);
-              }
-            })
-            .catch(() => pushFallbackToast(line1, line2));
-          return;
-        }
+      // Always display in-app Windows toast immediately without browser permission prompts
+      pushFallbackToast(line1, line2, {
+        bossId: boss.id || null,
+        isSpawnAlert
+      });
+
+      // Only invoke native Notification if already granted (never trigger permission popup)
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('BOSS TIME', {
+            body: `${line1}\n${line2}`,
+            icon: iconSrc,
+            silent: !cfg.sound
+          });
+        } catch (_) {}
       }
-      pushFallbackToast(line1, line2);
+    },
+    [iconSrc, pushFallbackToast]
+  );
+
+  const triggerDelayNotification = useCallback(
+    (boss, thresholdMin, currentNow) => {
+      const cfg = settingsRef.current;
+      const { line1, line2, spoken } = buildDelayAlertLines(
+        boss,
+        thresholdMin,
+        currentNow,
+        cfg.alertContent
+      );
+
+      if (cfg.sound) playAlertTone(cfg.soundVolume);
+      speakAlert(spoken, cfg.voice, cfg.voiceVolume);
+
+      pushFallbackToast(line1, line2, {
+        title: 'BOSS TIME · 등장 지연 알림',
+        isSpawnAlert: false
+      });
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('BOSS TIME · 등장 지연 알림', {
+            body: `${line1}\n${line2}`,
+            icon: iconSrc,
+            silent: !cfg.sound
+          });
+        } catch (_) {}
+      }
     },
     [iconSrc, pushFallbackToast]
   );
@@ -186,6 +278,10 @@ export default function App() {
         let nextLocked = b.actionLocked;
         let nextItems = b.items;
         let nextExpanded = b.expanded;
+        let nextLastCutAt = b.lastCutAt;
+        let nextSpawnAt = b.nextSpawnAt;
+        let nextMissCount = b.missCount || 0;
+        let nextAutoMissedAt = b.autoMissedAt;
         let bossMutated = false;
 
         [5, 3, 2, 1, 0].forEach((m) => {
@@ -197,7 +293,10 @@ export default function App() {
           if (hit) {
             nextAlerted = { ...nextAlerted, [m]: true };
             bossMutated = true;
-            triggerWindowsNotification(b, m);
+            // Hidden world bosses keep running their schedule, but suppress alerts while hidden
+            if (!b.isWorldBoss || showWorldBossesRef.current) {
+              triggerWindowsNotification(b, m);
+            }
           }
         });
 
@@ -226,12 +325,32 @@ export default function App() {
             nextExpanded = false;
             bossMutated = true;
           }
+
+          // Auto-click Miss if 5+ minutes elapsed after spawn without Cut/Miss input
+          if (currentNow - nextSpawnAt >= 5 * MIN) {
+            const respawnMs = Math.max(1, Number(b.respawnMin) || 60) * MIN;
+            let guard = 0;
+            while (currentNow - nextSpawnAt >= 5 * MIN && guard < 100) {
+              nextLastCutAt = nextSpawnAt;
+              nextSpawnAt += respawnMs;
+              nextMissCount += 1;
+              guard += 1;
+            }
+            nextLocked = true;
+            nextAlerted = {};
+            nextAutoMissedAt = currentNow;
+            bossMutated = true;
+          }
         }
 
         if (!bossMutated) return b;
         changed = true;
         return {
           ...b,
+          lastCutAt: nextLastCutAt,
+          nextSpawnAt,
+          missCount: nextMissCount,
+          autoMissedAt: nextAutoMissedAt,
           alerted: nextAlerted,
           actionLocked: nextLocked,
           items: nextItems,
@@ -240,17 +359,50 @@ export default function App() {
       });
 
       // Background auto-sort: 1 min idle OR nearest upcoming boss >= 5 min left (with 5s post-click grace)
+      // On re-sort, automatically re-enable locked Cut/Miss buttons
       let finalBosses = updatedBosses;
-      if (!isEditingInsideCard() && updatedBosses.length > 1) {
+      if (!isEditingInsideCard() && updatedBosses.length > 0) {
         const idleMs = currentNow - lastInteractionRef.current;
         const nearestRemain = Math.min(...updatedBosses.map((b) => b.nextSpawnAt - currentNow));
         const shouldAutoSort = idleMs >= 60000 || (nearestRemain >= 5 * MIN && idleMs >= 5000);
         if (shouldAutoSort) {
           const beforeIds = updatedBosses.map((b) => b.id).join(',');
+          const anyLocked = updatedBosses.some((b) => b.actionLocked);
           const sorted = [...updatedBosses].sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
-          if (beforeIds !== sorted.map((b) => b.id).join(',')) {
-            finalBosses = sorted;
+          const orderChanged = beforeIds !== sorted.map((b) => b.id).join(',');
+          if (orderChanged || anyLocked) {
+            finalBosses = sorted.map((b) =>
+              b.actionLocked ? { ...b, actionLocked: false } : b
+            );
             changed = true;
+          }
+        }
+      }
+
+      // Check Delay Alert (등장 지연 알림):
+      // Only consider currently visible bosses (hidden world bosses do not trigger alerts)
+      const thresholdMin = Number(cfg.delayAlertMin) || 0;
+      const alertPool = showWorldBossesRef.current
+        ? finalBosses
+        : finalBosses.filter((b) => !b.isWorldBoss);
+      if (thresholdMin <= 0 || alertPool.length === 0) {
+        lastDelayAlertKeyRef.current = null;
+      } else {
+        const thresholdMs = thresholdMin * MIN;
+        const hasSoonBoss = alertPool.some((b) => b.nextSpawnAt - currentNow < thresholdMs);
+        if (hasSoonBoss) {
+          lastDelayAlertKeyRef.current = null;
+        } else {
+          const earliest = alertPool.reduce(
+            (best, b) => (!best || b.nextSpawnAt < best.nextSpawnAt ? b : best),
+            null
+          );
+          if (earliest) {
+            const delayKey = `${thresholdMin}:${earliest.id}:${earliest.nextSpawnAt}`;
+            if (lastDelayAlertKeyRef.current !== delayKey) {
+              lastDelayAlertKeyRef.current = delayKey;
+              triggerDelayNotification(earliest, thresholdMin, currentNow);
+            }
           }
         }
       }
@@ -262,7 +414,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [triggerWindowsNotification]);
+  }, [triggerWindowsNotification, triggerDelayNotification]);
 
   // Schedule Actions
   const handleResetAll = useCallback(() => {
@@ -305,6 +457,7 @@ export default function App() {
   const handleCut = useCallback(
     (id) => {
       touchInteraction();
+      dismissSpawnToastsForBoss(id);
       const t = Date.now();
       setBosses((prev) =>
         prev.map((b) =>
@@ -321,21 +474,21 @@ export default function App() {
         )
       );
     },
-    [touchInteraction]
+    [touchInteraction, dismissSpawnToastsForBoss]
   );
 
   const handleMiss = useCallback(
     (id) => {
       touchInteraction();
+      dismissSpawnToastsForBoss(id);
       setBosses((prev) =>
         prev.map((b) => {
           if (b.id !== id || b.actionLocked) return b;
-          const base = b.lastCutAt || b.nextSpawnAt;
-          const nextCut = base + b.respawnMin * MIN;
+          const missedSpawnAt = b.nextSpawnAt || (b.lastCutAt || Date.now()) + b.respawnMin * MIN;
           return {
             ...b,
-            lastCutAt: nextCut,
-            nextSpawnAt: nextCut + b.respawnMin * MIN,
+            lastCutAt: missedSpawnAt,
+            nextSpawnAt: missedSpawnAt + b.respawnMin * MIN,
             actionLocked: true,
             missCount: (b.missCount || 0) + 1,
             alerted: {}
@@ -343,7 +496,7 @@ export default function App() {
         })
       );
     },
-    [touchInteraction]
+    [touchInteraction, dismissSpawnToastsForBoss]
   );
 
   const handleDirectTime = useCallback(
@@ -436,6 +589,16 @@ export default function App() {
     ]);
   }, [touchInteraction]);
 
+  const handleUpdateClanName = useCallback((key, val) => {
+    setClanNames((prev) => {
+      const next = { ...prev, [key]: val.trim() };
+      try {
+        localStorage.setItem(CLAN_STORAGE_KEY, JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
+  }, []);
+
   const handleConfirmModal = useCallback(
     (bossId, patch) => {
       touchInteraction();
@@ -470,7 +633,10 @@ export default function App() {
       if (dateEnd && iso > dateEnd) return false;
       if (fBoss && !s.bossName.toLowerCase().includes(fBoss)) return false;
       if (fItem && !(s.itemName || '').toLowerCase().includes(fItem)) return false;
-      if (fPart && !(s.memo || '').toLowerCase().includes(fPart)) return false;
+      if (fPart) {
+        const users = extractParticipantsFromMemo(s.memo);
+        if (!users.some((name) => name.toLowerCase().includes(fPart))) return false;
+      }
       return true;
     });
   }, [settlements, filters, dateStart, dateEnd]);
@@ -482,6 +648,11 @@ export default function App() {
       .reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
     return { count: filteredSettlements.length, pendingSum, totalSum };
   }, [filteredSettlements]);
+
+  const visibleBosses = useMemo(
+    () => (showWorldBosses ? bosses : bosses.filter((b) => !b.isWorldBoss)),
+    [bosses, showWorldBosses]
+  );
 
   const editingBoss = useMemo(
     () => bosses.find((b) => b.id === editingBossId) || null,
@@ -508,7 +679,27 @@ export default function App() {
       <div className="app-shell">
         <header className="top-nav">
           <div className="top-nav-inner">
-            <PresenceTicker users={presenceUsers} />
+            <div className="top-nav-left">
+              <div className="clan-name-group">
+                <DoubleClickField
+                  className="clan-name-field"
+                  value={clanNames.clanName}
+                  displayText={clanNames.clanName}
+                  placeholder="혈맹 이름"
+                  inputPlaceholder="혈맹 이름"
+                  onCommit={(v) => handleUpdateClanName('clanName', v)}
+                />
+                <span className="clan-sep" aria-hidden="true" />
+                <DoubleClickField
+                  className="clan-name-field"
+                  value={clanNames.allianceName}
+                  displayText={clanNames.allianceName}
+                  placeholder="연합 이름"
+                  inputPlaceholder="연합 이름"
+                  onCommit={(v) => handleUpdateClanName('allianceName', v)}
+                />
+              </div>
+            </div>
             <nav className="nav-tabs" role="tablist">
               <button
                 type="button"
@@ -545,6 +736,9 @@ export default function App() {
             serverOpenTime={serverOpenTime}
             onChangeServerTime={setServerOpenTime}
             onResetAll={handleResetAll}
+            showWorldBosses={showWorldBosses}
+            onToggleWorldBosses={() => setShowWorldBosses((v) => !v)}
+            presenceUsers={presenceUsers}
           />
         )}
 
@@ -567,7 +761,7 @@ export default function App() {
           >
             {activeTab === 'schedule' && (
               <ScheduleView
-                bosses={bosses}
+                bosses={visibleBosses}
                 nowMs={nowMs}
                 paneRef={paneRef}
                 onToggleExpand={handleToggleExpand}
@@ -590,6 +784,12 @@ export default function App() {
                 onUpdateMemo={(id, memo) =>
                   setSettlements((prev) => prev.map((s) => (s.id === id ? { ...s, memo } : s)))
                 }
+                onUpdateAmount={(id, amount) =>
+                  setSettlements((prev) => prev.map((s) => (s.id === id ? { ...s, amount } : s)))
+                }
+                onSetWinner={(id, winner) =>
+                  setSettlements((prev) => prev.map((s) => (s.id === id ? { ...s, winner } : s)))
+                }
                 onToggleSettled={(id) =>
                   setSettlements((prev) =>
                     prev.map((s) => (s.id === id ? { ...s, settled: !s.settled } : s))
@@ -606,18 +806,19 @@ export default function App() {
             {activeTab === 'settings' && (
               <SettingsView
                 settings={settings}
-                sampleBoss={bosses[0]}
+                sampleBoss={visibleBosses[0]}
                 iconSrc={iconSrc}
                 onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
-                onTestAlert={() =>
+                onTestAlert={(min = 5) =>
                   triggerWindowsNotification(
-                    bosses[0] || {
+                    visibleBosses[0] || {
+                      id: 'b_orfen',
                       name: '오르펜',
-                      prob: 100,
-                      region: '포자의 바다',
-                      nextSpawnAt: Date.now() + 5 * MIN
+                      prob: 33,
+                      region: '오렌 / 포자의 바다',
+                      nextSpawnAt: Date.now() + min * MIN
                     },
-                    5
+                    min
                   )
                 }
               />
@@ -645,7 +846,13 @@ export default function App() {
         onClose={() => setEditingBossId(null)}
       />
 
-      <ToastStack toasts={toasts} iconSrc={iconSrc} />
+      <ToastStack
+        toasts={toasts}
+        iconSrc={iconSrc}
+        onCutBoss={handleCut}
+        onMissBoss={handleMiss}
+        onDismissToast={dismissToast}
+      />
 
       <button
         className="scroll-top-btn"

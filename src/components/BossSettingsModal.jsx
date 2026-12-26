@@ -121,7 +121,7 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
               />
             </div>
             <div className="modal-field">
-              <label className="field-label" htmlFor="mRespawnTime">보스 젠 시간 (HH:MM)</label>
+              <label className="field-label" htmlFor="mRespawnTime">등장 주기 (HH:MM)</label>
               <input
                 className="modal-input tabular"
                 id="mRespawnTime"

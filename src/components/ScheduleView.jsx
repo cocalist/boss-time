@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { GRADE_META, ITEM_CATALOG } from '../data/catalog';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { GRADE_META, getItemIconUrls, searchItems } from '../data/catalog';
 import {
   MIN,
   formatHMS,
@@ -11,28 +11,12 @@ import {
 import DoubleClickField from './DoubleClickField';
 import HoldWaterButton from './HoldWaterButton';
 import ItemArt from './ItemArt';
+import PresenceTicker from './PresenceTicker';
+import SlashFxPortal from './SlashFxPortal';
 
 function getRegisteredItemCount(boss) {
   return boss.items.filter((it) => (it.name && it.name.trim()) || Number(it.price) > 0).length;
 }
-
-// X-patterned crimson droplets along slash 1 (-28deg) and slash 2 (+28deg)
-const BLOOD_DROPS = [
-  // Axis 1 (top-left -> bottom-right)
-  { tx: '-32px', ty: '-16px', sz: '4px', delay: '0.04s' },
-  { tx: '-20px', ty: '-11px', sz: '5px', delay: '0.06s' },
-  { tx: '-12px', ty: '-4px', sz: '3.5px', delay: '0.05s' },
-  { tx: '15px', ty: '8px', sz: '4.5px', delay: '0.07s' },
-  { tx: '27px', ty: '15px', sz: '5.5px', delay: '0.06s' },
-  { tx: '38px', ty: '19px', sz: '3.5px', delay: '0.09s' },
-  // Axis 2 (top-right -> bottom-left)
-  { tx: '30px', ty: '-15px', sz: '4.5px', delay: '0.18s' },
-  { tx: '18px', ty: '-10px', sz: '5px', delay: '0.19s' },
-  { tx: '9px', ty: '-5px', sz: '3.5px', delay: '0.17s' },
-  { tx: '-14px', ty: '9px', sz: '4.5px', delay: '0.20s' },
-  { tx: '-26px', ty: '15px', sz: '5.5px', delay: '0.21s' },
-  { tx: '-36px', ty: '18px', sz: '3.5px', delay: '0.23s' }
-];
 
 function BossCard({
   boss,
@@ -49,9 +33,10 @@ function BossCard({
   onInteraction
 }) {
   const [directVal, setDirectVal] = useState('');
-  const [slashAnim, setSlashAnim] = useState(0);
+  const [slashFx, setSlashFx] = useState(null);
   const [zzzAnim, setZzzAnim] = useState(0);
   const [draft, setDraft] = useState({ name: '', price: '', memo: '' });
+  const nameWrapRef = useRef(null);
 
   const diff = boss.nextSpawnAt - nowMs;
   let pillClass = 'remain-pill tabular';
@@ -63,19 +48,34 @@ function BossCard({
 
   const getItemCandidates = useCallback(
     (q) =>
-      ITEM_CATALOG.filter((it) => !q || it.name.toLowerCase().includes(q))
-        .slice(0, 12)
-        .map((it) => ({ label: it.name, color: GRADE_META[it.grade].color })),
+      searchItems(q, 20).map((it) => {
+        const urls = getItemIconUrls(it);
+        return {
+          label: it.n,
+          color: (GRADE_META[it.g] || GRADE_META.common).color,
+          iconUrl: urls.primary,
+          fallbackIconUrl: urls.fallback
+        };
+      }),
     []
   );
 
   const handleCutClick = () => {
     if (boss.actionLocked) return;
     onCut(boss.id);
-    const id = Date.now();
-    setSlashAnim(id);
-    setTimeout(() => setSlashAnim((cur) => (cur === id ? 0 : cur)), 1750);
+    if (nameWrapRef.current) {
+      const rect = nameWrapRef.current.getBoundingClientRect();
+      setSlashFx({
+        id: Date.now(),
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2
+      });
+    }
   };
+
+  const handleSlashDone = useCallback((doneId) => {
+    setSlashFx((cur) => (cur && cur.id === doneId ? null : cur));
+  }, []);
 
   const handleMissClick = () => {
     if (boss.actionLocked) return;
@@ -84,6 +84,14 @@ function BossCard({
     setZzzAnim(id);
     setTimeout(() => setZzzAnim((cur) => (cur === id ? 0 : cur)), 2950);
   };
+
+  useEffect(() => {
+    if (!boss.autoMissedAt) return undefined;
+    const id = boss.autoMissedAt;
+    setZzzAnim(id);
+    const t = setTimeout(() => setZzzAnim((cur) => (cur === id ? 0 : cur)), 2950);
+    return () => clearTimeout(t);
+  }, [boss.autoMissedAt]);
 
   const commitDirect = () => {
     if (!directVal.trim()) return;
@@ -127,26 +135,8 @@ function BossCard({
 
           <div className="boss-identity">
             <span className="grade-dot" data-grade={boss.grade} />
-            <span className={`boss-name-wrap${slashAnim ? ' slashed' : ''}`}>
+            <span ref={nameWrapRef} className={`boss-name-wrap${slashFx ? ' slashed' : ''}`}>
               <span className="boss-name">{boss.name}</span>
-              {slashAnim !== 0 && (
-                <span className="slash-x-layer" key={`slash-${slashAnim}`}>
-                  <span className="slash-beam slash-1" />
-                  <span className="slash-beam slash-2" />
-                  {BLOOD_DROPS.map((d, i) => (
-                    <span
-                      key={i}
-                      className="blood-drop"
-                      style={{
-                        '--tx': d.tx,
-                        '--ty': d.ty,
-                        '--sz': d.sz,
-                        '--delay': d.delay
-                      }}
-                    />
-                  ))}
-                </span>
-              )}
               {zzzAnim !== 0 && (
                 <span className="zzz-layer" key={`zzz-${zzzAnim}`}>
                   <span className="zzz-char z1">z</span>
@@ -155,6 +145,7 @@ function BossCard({
                 </span>
               )}
             </span>
+            <SlashFxPortal fx={slashFx} onDone={handleSlashDone} />
             <span className="spawn-prob tabular">{boss.prob}%</span>
             {regCount > 0 && <span className="item-count-badge tabular">{regCount}</span>}
           </div>
@@ -368,7 +359,14 @@ function BossCard({
   );
 }
 
-export function ServerOpenBar({ serverOpenTime, onChangeServerTime, onResetAll }) {
+export function ServerOpenBar({
+  serverOpenTime,
+  onChangeServerTime,
+  onResetAll,
+  showWorldBosses,
+  onToggleWorldBosses,
+  presenceUsers
+}) {
   return (
     <div className="server-bar">
       <div className="subbar-inner">
@@ -392,7 +390,21 @@ export function ServerOpenBar({ serverOpenTime, onChangeServerTime, onResetAll }
           >
             초기화
           </HoldWaterButton>
+          <button
+            type="button"
+            className={`btn btn-world-toggle${showWorldBosses ? ' active' : ''}`}
+            title={
+              showWorldBosses
+                ? '월드 보스 숨기기 (스케줄은 계속 진행되며 알림만 꺼집니다)'
+                : '월드 보스 함께 보기 (알림 포함)'
+            }
+            onClick={onToggleWorldBosses}
+          >
+            월드 보스
+          </button>
         </div>
+
+        <PresenceTicker users={presenceUsers} />
       </div>
     </div>
   );
