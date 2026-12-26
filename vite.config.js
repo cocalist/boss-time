@@ -399,7 +399,33 @@ function playncLivePriceProxy() {
   };
 }
 
+function devEntryPlugin() {
+  const entryPath = path.resolve(process.cwd(), 'src', 'entry.html');
+  return {
+    name: 'dev-entry-html',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const rawUrl = req.url || '/';
+        const pathname = rawUrl.split('?')[0];
+        if (pathname !== '/' && pathname !== '/index.html') {
+          return next();
+        }
+        try {
+          const template = fs.readFileSync(entryPath, 'utf8');
+          const html = await server.transformIndexHtml(rawUrl, template);
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(html);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
+  };
+}
+
 function singleFileBuild() {
+  let finalHtml = '';
   return {
     name: 'single-file-build',
     apply: 'build',
@@ -422,8 +448,8 @@ function singleFileBuild() {
       }
 
       let html = String(bundle[htmlKey].source);
-      html = html.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="\/assets\/[^"]+"[^>]*>\s*/gi, '');
-      html = html.replace(/<script\b[^>]*type="module"[^>]*src="\/assets\/[^"]+"[^>]*><\/script>\s*/gi, '');
+      html = html.replace(/<link\b[^>]*rel="stylesheet"[^>]*href="[^"]*\/assets\/[^"]+"[^>]*>\s*/gi, '');
+      html = html.replace(/<script\b[^>]*type="module"[^>]*src="[^"]*\/assets\/[^"]+"[^>]*><\/script>\s*/gi, '');
 
       const inlineCss = cssChunks.join('\n');
       const inlineJs = jsChunks.join('\n').replace(/<\/script>/gi, '<\\/script>');
@@ -435,13 +461,25 @@ function singleFileBuild() {
         html = html.replace('</body>', () => `<script>\n${inlineJs}\n</script>\n</body>`);
       }
 
-      bundle[htmlKey].source = html;
+      finalHtml = html;
+      const htmlAsset = bundle[htmlKey];
+      htmlAsset.source = html;
+      if (htmlKey !== 'index.html') {
+        htmlAsset.fileName = 'index.html';
+        bundle['index.html'] = htmlAsset;
+        delete bundle[htmlKey];
+      }
+    },
+    closeBundle() {
+      if (finalHtml) {
+        fs.writeFileSync(path.resolve(process.cwd(), 'index.html'), finalHtml, 'utf8');
+      }
     }
   };
 }
 
 export default defineConfig({
-  plugins: [react(), playncLivePriceProxy(), singleFileBuild()],
+  plugins: [react(), devEntryPlugin(), playncLivePriceProxy(), singleFileBuild()],
   server: {
     host: true,
     port: 5173
@@ -450,6 +488,7 @@ export default defineConfig({
     cssCodeSplit: false,
     assetsInlineLimit: 100000000,
     rollupOptions: {
+      input: path.resolve(process.cwd(), 'src', 'entry.html'),
       output: {
         format: 'iife',
         inlineDynamicImports: true

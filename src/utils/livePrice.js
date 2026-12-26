@@ -4,8 +4,11 @@ const inflight = new Map();
 
 export async function fetchLivePrice(itemId) {
   if (!itemId) return null;
-  // file:// standalone HTML cannot reach /api proxy -> seamlessly fall back to archived snapshot
-  if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+  // file:// standalone HTML and static GitHub Pages have no /api backend -> use archived snapshot cleanly
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io'))
+  ) {
     return null;
   }
 

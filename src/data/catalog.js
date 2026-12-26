@@ -26,6 +26,20 @@ export function findItemByName(name) {
   return byNameMap.get(name.trim().toLowerCase()) || null;
 }
 
+function isLocalServerHost() {
+  if (typeof window === 'undefined') return false;
+  const { protocol, hostname } = window.location;
+  if (protocol === 'file:') return false;
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.startsWith('192.168.') ||
+    hostname.startsWith('10.') ||
+    hostname.startsWith('100.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname)
+  );
+}
+
 export function getItemIconUrls(item) {
   if (!item) return { primary: '', fallback: '' };
   const cdnUrl = item.cdn
@@ -33,10 +47,9 @@ export function getItemIconUrls(item) {
       ? item.cdn
       : `${CDN_ICON_PREFIX}${item.cdn}`
     : '';
-  const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:';
   const localUrl = item.ic ? `/item-icons/${item.ic}` : '';
 
-  if (isFileProtocol) {
+  if (!isLocalServerHost()) {
     return { primary: cdnUrl, fallback: '' };
   }
   return { primary: localUrl || cdnUrl, fallback: cdnUrl };
