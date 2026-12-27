@@ -8,10 +8,19 @@ const GRADES = [
   { value: 'rare', label: '희귀', varName: 'var(--grade-rare)' }
 ];
 
+const CATEGORIES = [
+  { value: 'mainland', label: '본토', color: '#94A3B8' },
+  { value: 'world', label: '월드', color: '#CBD5E1' },
+  { value: 'regular', label: '정기', color: '#7DD3FC' },
+  { value: 'event', label: '이벤트', color: '#7DD3FC' },
+  { value: 'rift', label: '균열', color: '#FCD34D' }
+];
+
 export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }) {
   const [name, setName] = useState('');
   const [prob, setProb] = useState('100');
   const [grade, setGrade] = useState('heroic');
+  const [category, setCategory] = useState('mainland');
   const [initialDelay, setInitialDelay] = useState('00:00');
   const [respawnTime, setRespawnTime] = useState('04:00');
 
@@ -19,7 +28,8 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
     if (!boss) return;
     setName(boss.name);
     setProb(String(boss.prob));
-    setGrade(boss.grade);
+    setGrade(boss.isGradeUnset ? '' : boss.grade || 'heroic');
+    setCategory(boss.category || (boss.isWorldBoss ? 'world' : 'mainland'));
     setInitialDelay(minutesToHHMM(boss.initialDelayMin));
     setRespawnTime(minutesToHHMM(boss.respawnMin));
   }, [boss]);
@@ -39,7 +49,10 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
     onConfirm(boss.id, {
       name: name.trim() || boss.name,
       prob: Number.isNaN(parsedProb) ? 100 : Math.min(100, Math.max(1, parsedProb)),
-      grade,
+      grade: grade || '',
+      isGradeUnset: !grade,
+      category,
+      isWorldBoss: category === 'world',
       initialDelayMin: normalizeDurationHHMM(initialDelay, boss.initialDelayMin),
       respawnMin: Math.max(1, normalizeDurationHHMM(respawnTime, boss.respawnMin))
     });
@@ -82,6 +95,31 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
                 onChange={(e) => setProb(e.target.value)}
                 placeholder="100"
               />
+            </div>
+          </div>
+
+          <div className="modal-field">
+            <span className="field-label">보스 카테고리</span>
+            <div className="category-radios">
+              {CATEGORIES.map((c) => (
+                <label
+                  key={c.value}
+                  className="grade-radio-label"
+                  style={{ '--radio-color': c.color }}
+                >
+                  <input
+                    type="radio"
+                    name="mCategory"
+                    value={c.value}
+                    checked={category === c.value}
+                    onChange={() => setCategory(c.value)}
+                  />
+                  <span className="grade-radio-pill category-radio-pill">
+                    <span className="cat-dot" style={{ background: c.color }} />
+                    {c.label}
+                  </span>
+                </label>
+              ))}
             </div>
           </div>
 

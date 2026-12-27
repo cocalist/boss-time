@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { focusAtClickPosition } from '../utils/caret';
 import AutocompletePortal from './AutocompletePortal';
 
@@ -11,9 +11,11 @@ export default function DoubleClickField({
   className = '',
   tabular = false,
   numericOnly = false,
+  marqueeOnOverflow = false,
   maxLength,
   title = '더블클릭 입력',
   getCandidates,
+  openAcOnFocus = true,
   onCommit,
   onInteraction,
   onSingleClick,
@@ -24,10 +26,75 @@ export default function DoubleClickField({
   const [acOpen, setAcOpen] = useState(false);
   const [acIdx, setAcIdx] = useState(0);
   const [anchorRect, setAnchorRect] = useState(null);
+  const [marqueeDur, setMarqueeDur] = useState(0);
 
   const boxRef = useRef(null);
   const inputRef = useRef(null);
+  const displayRef = useRef(null);
+  const measureRef = useRef(null);
   const singleClickTimerRef = useRef(null);
+
+  const checkOverflow = useCallback(() => {
+    if (!marqueeOnOverflow || editing || !displayText) {
+      setMarqueeDur(0);
+      return;
+    }
+    const container = displayRef.current;
+    const textNode = measureRef.current;
+    if (!container || !textNode) {
+      setMarqueeDur(0);
+      return;
+    }
+    const availW = container.clientWidth;
+    const textW = Math.max(textNode.scrollWidth, textNode.getBoundingClientRect().width);
+    if (availW > 0 && textW > availW + 2) {
+      const sec = Math.max(7, Number(((textW + 44) / 36).toFixed(2)));
+      setMarqueeDur(sec);
+    } else {
+      setMarqueeDur(0);
+    }
+  }, [marqueeOnOverflow, editing, displayText]);
+
+  useLayoutEffect(() => {
+    checkOverflow();
+    if (!marqueeOnOverflow) return undefined;
+    const raf = requestAnimationFrame(checkOverflow);
+    let alive = true;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (alive) checkOverflow();
+      });
+    }
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+  }, [checkOverflow, marqueeOnOverflow]);
+
+  useEffect(() => {
+    if (!marqueeOnOverflow) return undefined;
+    const el = displayRef.current;
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(checkOverflow) : null;
+    if (ro && el) ro.observe(el);
+
+    const mo =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => requestAnimationFrame(checkOverflow))
+        : null;
+    if (mo) {
+      mo.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-fontsize', 'data-viewmode', 'data-theme']
+      });
+    }
+
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [marqueeOnOverflow, checkOverflow]);
 
   const candidates = useMemo(() => {
     if (!getCandidates || !editing) return [];
@@ -70,7 +137,7 @@ export default function DoubleClickField({
       if (inputRef.current && boxRef.current) {
         inputRef.current.value = initial;
         focusAtClickPosition(inputRef.current, boxRef.current, clickX);
-        if (getCandidates) {
+        if (getCandidates && openAcOnFocus) {
           setAnchorRect(boxRef.current.getBoundingClientRect());
           setAcOpen(true);
         }
@@ -94,6 +161,7 @@ export default function DoubleClickField({
     const hasAc = Boolean(getCandidates && acOpen && candidates.length > 0);
     if (e.key === 'ArrowDown' && getCandidates) {
       e.preventDefault();
+      if (candidates.length === 0) return;
       if (!acOpen) {
         setAcIdx(0);
         if (boxRef.current) setAnchorRect(boxRef.current.getBoundingClientRect());
@@ -105,6 +173,7 @@ export default function DoubleClickField({
     }
     if (e.key === 'ArrowUp' && getCandidates) {
       e.preventDefault();
+      if (candidates.length === 0) return;
       if (!acOpen) {
         setAcIdx(Math.max(0, candidates.length - 1));
         if (boxRef.current) setAnchorRect(boxRef.current.getBoundingClientRect());
@@ -151,19 +220,42 @@ export default function DoubleClickField({
   };
 
   const isEmpty = !displayText;
+  const isMarqueeActive = Boolean(marqueeOnOverflow && !editing && !isEmpty && marqueeDur > 0);
 
   return (
     <>
       <div
         ref={boxRef}
-        className={`dbl-box${editing ? ' editing' : ''}${className ? ` ${className}` : ''}`}
+        className={`dbl-box${editing ? ' editing' : ''}${isMarqueeActive ? ' has-marquee' : ''}${className ? ` ${className}` : ''}`}
         title={title}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
       >
         {prefix && <span className="dbl-prefix">{prefix}</span>}
-        <span className={`dbl-display${tabular ? ' tabular' : ''}${isEmpty ? ' placeholder' : ''}`}>
-          {displayText || placeholder}
+        <span
+          ref={displayRef}
+          className={`dbl-display${tabular ? ' tabular' : ''}${isEmpty ? ' placeholder' : ''}${isMarqueeActive ? ' is-marquee' : ''}`}
+        >
+          {marqueeOnOverflow && !isEmpty ? (
+            <>
+              <span ref={measureRef} className="dbl-measure-text" aria-hidden={isMarqueeActive}>
+                {displayText}
+              </span>
+              {isMarqueeActive && (
+                <span
+                  className="dbl-marquee-track"
+                  style={{ '--marquee-dur': `${marqueeDur}s` }}
+                >
+                  <span className="dbl-marquee-copy">{displayText}</span>
+                  <span className="dbl-marquee-copy" aria-hidden="true">
+                    {displayText}
+                  </span>
+                </span>
+              )}
+            </>
+          ) : (
+            displayText || placeholder
+          )}
         </span>
         <input
           ref={inputRef}

@@ -21,7 +21,10 @@ function getRegisteredItemCount(boss) {
 function BossCard({
   boss,
   nowMs,
+  isJustAbsorbed = false,
+  isDissolving = false,
   onToggleExpand,
+  onToggleMute,
   onUpdateRegion,
   onCut,
   onMiss,
@@ -35,8 +38,11 @@ function BossCard({
   const [directVal, setDirectVal] = useState('');
   const [slashFx, setSlashFx] = useState(null);
   const [zzzAnim, setZzzAnim] = useState(0);
+  const [actionDimmed, setActionDimmed] = useState(false);
   const [draft, setDraft] = useState({ name: '', price: '', memo: '' });
   const nameWrapRef = useRef(null);
+  const dimTimerRef = useRef(null);
+  const pendingDimModeRef = useRef(null);
 
   const diff = boss.nextSpawnAt - nowMs;
   let pillClass = 'remain-pill tabular';
@@ -46,22 +52,58 @@ function BossCard({
 
   const regCount = getRegisteredItemCount(boss);
 
-  const getItemCandidates = useCallback(
-    (q) =>
-      searchItems(q, 20).map((it) => {
-        const urls = getItemIconUrls(it);
-        return {
-          label: it.n,
-          color: (GRADE_META[it.g] || GRADE_META.common).color,
-          iconUrl: urls.primary,
-          fallbackIconUrl: urls.fallback
-        };
-      }),
-    []
+  const getItemCandidates = useCallback((q) => {
+    if (!q) return [];
+    return searchItems(q, 20).map((it) => {
+      const urls = getItemIconUrls(it);
+      return {
+        label: it.n,
+        color: (GRADE_META[it.g] || GRADE_META.common).color,
+        iconUrl: urls.primary,
+        fallbackIconUrl: urls.fallback
+      };
+    });
+  }, []);
+
+  const clearDimTimer = useCallback(() => {
+    if (dimTimerRef.current) {
+      clearTimeout(dimTimerRef.current);
+      dimTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleActionDim = useCallback(
+    (delayMs) => {
+      clearDimTimer();
+      dimTimerRef.current = setTimeout(() => {
+        dimTimerRef.current = null;
+        pendingDimModeRef.current = null;
+        setActionDimmed(true);
+      }, delayMs);
+    },
+    [clearDimTimer]
   );
+
+  useEffect(() => {
+    if (!boss.actionLocked) {
+      clearDimTimer();
+      pendingDimModeRef.current = null;
+      setActionDimmed(false);
+      return;
+    }
+    if (!actionDimmed && !dimTimerRef.current && pendingDimModeRef.current !== 'cut') {
+      scheduleActionDim(pendingDimModeRef.current === 'miss' ? 2450 : 850);
+    }
+  }, [boss.actionLocked, actionDimmed, clearDimTimer, scheduleActionDim]);
+
+  useEffect(() => {
+    return () => clearDimTimer();
+  }, [clearDimTimer]);
 
   const handleCutClick = () => {
     if (boss.actionLocked) return;
+    pendingDimModeRef.current = 'cut';
+    clearDimTimer();
     onCut(boss.id);
     if (nameWrapRef.current) {
       const rect = nameWrapRef.current.getBoundingClientRect();
@@ -70,28 +112,44 @@ function BossCard({
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2
       });
+      // Safety fallback in case slash completion callback is skipped
+      scheduleActionDim(920);
+    } else {
+      scheduleActionDim(760);
     }
   };
 
-  const handleSlashDone = useCallback((doneId) => {
-    setSlashFx((cur) => (cur && cur.id === doneId ? null : cur));
-  }, []);
+  const handleSlashDone = useCallback(
+    (doneId) => {
+      setSlashFx((cur) => (cur && cur.id === doneId ? null : cur));
+      if (pendingDimModeRef.current === 'cut') {
+        clearDimTimer();
+        pendingDimModeRef.current = null;
+        setActionDimmed(true);
+      }
+    },
+    [clearDimTimer]
+  );
 
   const handleMissClick = () => {
     if (boss.actionLocked) return;
+    pendingDimModeRef.current = 'miss';
     onMiss(boss.id);
     const id = Date.now();
     setZzzAnim(id);
+    scheduleActionDim(2450);
     setTimeout(() => setZzzAnim((cur) => (cur === id ? 0 : cur)), 2950);
   };
 
   useEffect(() => {
     if (!boss.autoMissedAt) return undefined;
     const id = boss.autoMissedAt;
+    pendingDimModeRef.current = 'miss';
     setZzzAnim(id);
+    scheduleActionDim(2450);
     const t = setTimeout(() => setZzzAnim((cur) => (cur === id ? 0 : cur)), 2950);
     return () => clearTimeout(t);
-  }, [boss.autoMissedAt]);
+  }, [boss.autoMissedAt, scheduleActionDim]);
 
   const commitDirect = () => {
     if (!directVal.trim()) return;
@@ -111,8 +169,89 @@ function BossCard({
     }
   };
 
+  const bossCategory = boss.category || (boss.isWorldBoss ? 'world' : 'mainland');
+
   return (
-    <div className={`boss-card${boss.expanded ? ' expanded' : ''}`}>
+    <div
+      className={`boss-card-shell${isDissolving ? ' is-dissolving' : ''}${boss.muted ? ' is-muted-boss' : ''}`}
+      data-boss-id={boss.id}
+    >
+      <button
+        className={`boss-bell-tab${boss.isWorldBoss ? ' is-world-boss' : ''}${boss.muted ? ' muted' : ' active'}`}
+        data-category={bossCategory}
+        type="button"
+        title={boss.muted ? '알림 무음 상태 (클릭하여 알림 켜기)' : '알림 받는 보스 (클릭하여 무음 전환)'}
+        aria-label={boss.muted ? '보스 알림 켜기' : '보스 알림 끄기'}
+        aria-pressed={!boss.muted}
+        onClick={() => {
+          onInteraction();
+          onToggleMute?.(boss.id);
+        }}
+      >
+        {boss.muted ? (
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+            <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+            <path d="M18 8a6 6 0 0 0-9.33-5" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+        ) : (
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+        )}
+      </button>
+
+      <button
+        className={`boss-gear-tab${boss.isWorldBoss ? ' is-world-boss' : ''}`}
+        data-category={bossCategory}
+        type="button"
+        title="보스 설정"
+        aria-label="보스 설정"
+        onClick={() => {
+          onInteraction();
+          onOpenGear(boss.id);
+        }}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+
+      <div
+        className={`boss-card${boss.expanded ? ' expanded' : ''}${boss.isWorldBoss ? ' is-world-boss' : ''}${actionDimmed ? ' action-dimmed' : ''}${isJustAbsorbed ? ' boss-card-absorbed' : ''}`}
+        data-category={bossCategory}
+      >
       <div className="boss-row">
         <div
           className="row-toggle-zone"
@@ -134,7 +273,10 @@ function BossCard({
           />
 
           <div className="boss-identity">
-            <span className="grade-dot" data-grade={boss.grade} />
+            <span
+              className={`grade-dot${boss.isGradeUnset || !boss.grade ? ' is-placeholder' : ''}`}
+              data-grade={boss.grade || 'heroic'}
+            />
             <span ref={nameWrapRef} className={`boss-name-wrap${slashFx ? ' slashed' : ''}`}>
               <span className="boss-name">{boss.name}</span>
               {zzzAnim !== 0 && (
@@ -196,30 +338,6 @@ function BossCard({
             onBlur={commitDirect}
           />
         </div>
-
-        <button
-          className="gear-btn"
-          type="button"
-          aria-label="보스 설정"
-          onClick={() => {
-            onInteraction();
-            onOpenGear(boss.id);
-          }}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
       </div>
 
       <div className="card-drawer-wrap">
@@ -240,6 +358,7 @@ function BossCard({
                     placeholder="아이템 이름"
                     inputPlaceholder="아이템 검색"
                     getCandidates={getItemCandidates}
+                    openAcOnFocus={false}
                     onInteraction={onInteraction}
                     onCommit={(val) => onUpdateItem(boss.id, it.id, { name: val.trim() })}
                   />
@@ -301,6 +420,7 @@ function BossCard({
                   placeholder="아이템 이름"
                   inputPlaceholder="아이템 검색"
                   getCandidates={getItemCandidates}
+                  openAcOnFocus={false}
                   onInteraction={onInteraction}
                   onCommit={(val) => {
                     const next = { ...draft, name: val.trim() };
@@ -355,6 +475,7 @@ function BossCard({
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
@@ -412,9 +533,11 @@ export function ServerOpenBar({
 
 export default function ScheduleView({
   bosses,
+  dissolvingIds,
   nowMs,
   paneRef,
   onToggleExpand,
+  onToggleMute,
   onUpdateRegion,
   onCut,
   onMiss,
@@ -426,14 +549,82 @@ export default function ScheduleView({
   onAddBoss,
   onInteraction
 }) {
-  const handleAddBossComplete = () => {
-    onAddBoss();
-    requestAnimationFrame(() => {
-      if (paneRef.current) {
-        paneRef.current.scrollTo({ top: paneRef.current.scrollHeight, behavior: 'smooth' });
+  const [addHoldProgress, setAddHoldProgress] = useState(0);
+  const [isAddHolding, setIsAddHolding] = useState(false);
+  const [isAddAbsorbing, setIsAddAbsorbing] = useState(false);
+  const [justAbsorbedId, setJustAbsorbedId] = useState(null);
+
+  const addHoldRafRef = useRef(null);
+  const addHoldStartRef = useRef(0);
+  const addAbsorbTimerRef = useRef(null);
+  const cardAbsorbTimerRef = useRef(null);
+  const openNewGearTimerRef = useRef(null);
+
+  const cancelAddHold = useCallback(() => {
+    if (addHoldRafRef.current) {
+      cancelAnimationFrame(addHoldRafRef.current);
+      addHoldRafRef.current = null;
+    }
+    setIsAddHolding(false);
+    setAddHoldProgress(0);
+  }, []);
+
+  const startAddHold = useCallback(() => {
+    if (isAddAbsorbing || addHoldRafRef.current) return;
+    setIsAddHolding(true);
+    setAddHoldProgress(0);
+    addHoldStartRef.current = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - addHoldStartRef.current;
+      const pct = Math.min(1, elapsed / 500);
+      setAddHoldProgress(pct);
+      if (pct >= 1) {
+        addHoldRafRef.current = null;
+        setIsAddHolding(false);
+        setIsAddAbsorbing(true);
+
+        const newId = onAddBoss?.();
+        if (newId) {
+          setJustAbsorbedId(newId);
+          if (cardAbsorbTimerRef.current) clearTimeout(cardAbsorbTimerRef.current);
+          cardAbsorbTimerRef.current = setTimeout(() => {
+            setJustAbsorbedId(null);
+          }, 680);
+
+          if (openNewGearTimerRef.current) clearTimeout(openNewGearTimerRef.current);
+          openNewGearTimerRef.current = setTimeout(() => {
+            onOpenGear?.(newId);
+          }, 200);
+        }
+
+        requestAnimationFrame(() => {
+          if (paneRef.current) {
+            paneRef.current.scrollTo({ top: paneRef.current.scrollHeight, behavior: 'smooth' });
+          }
+        });
+
+        if (addAbsorbTimerRef.current) clearTimeout(addAbsorbTimerRef.current);
+        addAbsorbTimerRef.current = setTimeout(() => {
+          setIsAddAbsorbing(false);
+          setAddHoldProgress(0);
+        }, 380);
+        return;
       }
-    });
-  };
+      addHoldRafRef.current = requestAnimationFrame(step);
+    };
+
+    addHoldRafRef.current = requestAnimationFrame(step);
+  }, [isAddAbsorbing, onAddBoss, onOpenGear, paneRef]);
+
+  useEffect(() => {
+    return () => {
+      if (addHoldRafRef.current) cancelAnimationFrame(addHoldRafRef.current);
+      if (addAbsorbTimerRef.current) clearTimeout(addAbsorbTimerRef.current);
+      if (cardAbsorbTimerRef.current) clearTimeout(cardAbsorbTimerRef.current);
+      if (openNewGearTimerRef.current) clearTimeout(openNewGearTimerRef.current);
+    };
+  }, []);
 
   return (
     <div className="content-wrap schedule-wrap">
@@ -443,7 +634,10 @@ export default function ScheduleView({
             key={boss.id}
             boss={boss}
             nowMs={nowMs}
+            isJustAbsorbed={boss.id === justAbsorbedId}
+            isDissolving={Boolean(dissolvingIds?.has(boss.id))}
             onToggleExpand={onToggleExpand}
+            onToggleMute={onToggleMute}
             onUpdateRegion={onUpdateRegion}
             onCut={onCut}
             onMiss={onMiss}
@@ -457,28 +651,44 @@ export default function ScheduleView({
         ))}
       </div>
 
-      <HoldWaterButton
-        as="div"
-        className="add-zone"
-        innerClassName="add-ghost"
-        durationMs={3000}
-        title="3초간 유지 시 추가"
-        onComplete={handleAddBossComplete}
+      <div
+        className={`settle-top-add-zone is-bottom${isAddHolding ? ' is-holding' : ''}${isAddAbsorbing ? ' is-absorbing' : ''}`}
+        style={{ '--hold-p': addHoldProgress }}
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
+        <span className="settle-top-add-line left" aria-hidden="true" />
+        <button
+          type="button"
+          className="settle-top-add-btn"
+          title="0.5초간 누르면 새 보스 카드가 추가됩니다"
+          aria-label="새 보스 추가 (0.5초간 길게 누르기)"
+          onMouseDown={(e) => {
+            if (e.button === 0) startAddHold();
+          }}
+          onMouseUp={cancelAddHold}
+          onMouseLeave={cancelAddHold}
+          onTouchStart={(e) => {
+            e.preventDefault();
+            startAddHold();
+          }}
+          onTouchEnd={cancelAddHold}
+          onTouchCancel={cancelAddHold}
+          onBlur={cancelAddHold}
         >
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <line x1="5" y1="12" x2="19" y2="12" />
-        </svg>
-        <span>새 보스 추가</span>
-      </HoldWaterButton>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <span className="settle-top-add-line right" aria-hidden="true" />
+      </div>
     </div>
   );
 }

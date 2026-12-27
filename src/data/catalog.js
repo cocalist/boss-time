@@ -236,6 +236,7 @@ export function createInitialBosses(now = Date.now()) {
       prob,
       grade,
       isWorldBoss,
+      category: isWorldBoss ? 'world' : 'mainland',
       initialDelayMin,
       respawnMin,
       lastCutAt,
@@ -255,54 +256,80 @@ export function createInitialBosses(now = Date.now()) {
 }
 
 export function createInitialSettlements(now = Date.now()) {
-  return [
-    {
-      id: 's1',
-      killTime: now - 3 * 3600 * 1000,
-      bossName: '자켄',
-      prob: 100,
-      bossStage: 'true_awakened',
-      grade: 'mythic',
-      itemName: '아스타로트',
-      amount: 34000,
-      memo: '김전사, 박궁수, 이법사, 한기사, 송마법 / 혈맹 2파티 거래소 판매 완료',
-      settled: false
-    },
-    {
-      id: 's2',
-      killTime: now - 7 * 3600 * 1000,
-      bossName: '드래곤 비스트',
-      prob: 50,
-      bossStage: 'awakened',
-      grade: 'legend',
-      itemName: '발라카스 커터',
-      amount: 14500,
-      memo: '김전사, 최힐러, 정단검, 오오브, 윤창병 / 정산 대기',
-      settled: false
-    },
-    {
-      id: 's3',
-      killTime: now - 26 * 3600 * 1000,
-      bossName: '카브리오',
-      prob: 100,
-      bossStage: 'normal',
-      grade: 'heroic',
-      itemName: '자켄의 망토',
-      amount: 6800,
-      memo: '박궁수, 이법사, 강이도, 서석궁 / 야간조 균등 분배',
-      settled: true
-    },
-    {
-      id: 's4',
-      killTime: now - 52 * 3600 * 1000,
-      bossName: '여왕개미',
-      prob: 70,
-      bossStage: 'normal',
-      grade: 'legend',
-      itemName: '여왕개미의 날개',
-      amount: 21000,
-      memo: '조대검, 임단검, 배지팡이 / 전원 참여 우편 정산 완료',
-      settled: true
-    }
+  const H = 3600 * 1000;
+  const rows = [
+    ['s1', 3, '자켄', 100, 'true_awakened', 'legend', '아스타로트', 34000, '김전사, 박궁수, 이법사, 한기사, 송마법 / 혈맹 2파티 거래소 판매 완료', false],
+    ['s2', 75, '드래곤 비스트', 33, 'awakened', 'legend', '발라카스 커터', 14500, '김전사, 최힐러, 정단검, 오오브, 윤창병 / 정산 대기', false],
+    ['s3', 14, '카브리오', 50, 'normal', 'heroic', '자켄의 망토', 6800, '박궁수, 이법사, 강이도, 서석궁 / 야간조 균등 분배', true],
+    ['s4', 20, '여왕개미', 33, 'normal', 'legend', '여왕개미의 날개', 21000, '조대검, 임단검, 배지팡이 / 전원 참여 우편 정산 완료', true],
+    ['s5', 26, '오르펜', 33, 'awakened', 'legend', '오르펜의 혼', 4200, '김전사, 박궁수, 최힐러 / 혈맹 1파티 분배 완료', true],
+    ['s6', 31, '코어 수스켑터', 33, 'normal', 'legend', '코어 수스켑터의 혼', 3900, '이법사, 한기사, 정단검 / 크루마 7층 토벌', true],
+    ['s7', 37, '올크스', 33, 'true_awakened', 'legend', '올크스의 혼', 5100, '김전사, 송마법, 윤창병 / 신탁소 합동', true],
+    ['s8', 42, '블랙 릴리', 100, 'normal', 'legend', '블랙 릴리의 혼', 2800, '박궁수, 강이도, 서석궁 / 죽음의 회랑', true],
+    ['s9', 48, '베히모스', 100, 'normal', 'heroic', '베히모스의 혼', 1650, '조대검, 임단검 / 용의 계곡 북부', true],
+    ['s10', 54, '메두사', 100, 'normal', 'heroic', '메두사의 혼', 1200, '김전사, 최힐러 / 메두사의 정원', true],
+    ['s11', 61, '발보', 50, 'awakened', 'legend', '발보의 혼', 2900, '박궁수, 이법사, 한기사 / 산적 산채', true],
+    ['s12', 68, '셀루', 50, 'normal', 'legend', '셀루의 혼', 2600, '송마법, 오오브, 윤창병 / 티막 오크 전초기지', true],
+    ['s13', 74, '레피로', 50, 'normal', 'legend', '레피로의 혼', 2400, '김전사, 정단검 / 포자 확산지', true],
+    ['s14', 80, '티미니엘', 100, 'normal', 'legend', '티미니엘의 혼', 3100, '박궁수, 최힐러, 강이도 / 티미니엘의 보금자리', true],
+    ['s15', 86, '코룬', 100, 'normal', 'legend', '코룬의 혼', 3300, '이법사, 서석궁, 배지팡이 / 상아탑 2층', true],
+    ['s16', 92, '하프', 50, 'awakened', 'legend', '하프의 혼', 3700, '김전사, 한기사, 조대검 / 실렌의 봉인', true],
+    ['s17', 99, '히실로메', 50, 'normal', 'heroic', '히실로메의 혼', 1900, '박궁수, 임단검 / 격전의 평원', true],
+    ['s18', 105, '란도르', 100, 'normal', 'heroic', '란도르의 혼', 1750, '이법사, 정단검, 오오브 / 망각의 평원', true],
+    ['s19', 112, '글라키', 100, 'normal', 'heroic', '글라키의 혼', 2100, '최힐러, 윤창병 / 고요한 분지', true],
+    ['s20', 118, '안드라스', 50, 'normal', 'heroic', '안드라스의 혼', 2200, '김전사, 송마법, 강이도 / 학살의 대지', true],
+    ['s21', 124, '타나토스', 50, 'normal', 'heroic', '타나토스의 혼', 2350, '박궁수, 한기사 / 과거의 전장', true],
+    ['s22', 130, '나이아스', 50, 'normal', 'heroic', '나이아스의 혼', 2500, '이법사, 서석궁, 조대검 / 고요함의 갈대밭', true],
+    ['s23', 137, '모데우스', 50, 'awakened', 'legend', '모데우스의 혼', 4400, '김전사, 최힐러, 배지팡이 / 영원의 골짜기', true],
+    ['s24', 143, '바론', 50, 'normal', 'legend', '바론의 혼', 5800, '박궁수, 임단검, 정단검, 한기사 / 제후의 참배지', true]
   ];
+
+  return rows.map(([id, hrsAgo, bossName, prob, bossStage, grade, itemName, amount, memo, settled]) => ({
+    id,
+    killTime: now - hrsAgo * H,
+    bossName,
+    prob,
+    bossStage,
+    grade,
+    itemName,
+    amount,
+    memo,
+    settled,
+    bids:
+      id === 's1'
+        ? [
+            {
+              id: 'bid_init_1',
+              ownerId: 'u2',
+              bidderName: '김전사',
+              price: 31000,
+              createdAt: now - 2 * H - 15 * MIN
+            },
+            {
+              id: 'bid_init_2',
+              ownerId: 'u_me',
+              bidderName: '내캐릭',
+              price: 33500,
+              createdAt: now - 1 * H - 42 * MIN
+            }
+          ]
+        : id === 's2'
+          ? [
+              {
+                id: 'bid_init_3',
+                ownerId: 'u2',
+                bidderName: '김전사',
+                price: 14500,
+                createdAt: now - 73 * H - 20 * MIN
+              },
+              {
+                id: 'bid_init_4',
+                ownerId: 'u5',
+                bidderName: '최힐러',
+                price: 14500,
+                createdAt: now - 72 * H - 55 * MIN
+              }
+            ]
+          : []
+  }));
 }
