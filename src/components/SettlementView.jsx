@@ -6,6 +6,15 @@ import DoubleClickField from './DoubleClickField';
 import HoldWaterButton from './HoldWaterButton';
 import ItemArt from './ItemArt';
 
+function DiamondIcon() {
+  return (
+    <svg className="tt-dia-icon" width="12" height="12" viewBox="0 0 24 24" fill="none">
+      <polygon points="12 2 22 9 12 22 2 9" fill="#60A5FA" stroke="#BFDBFE" strokeWidth="1.4" />
+      <polyline points="2 9 12 12 22 9" stroke="#DBEAFE" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function extractParticipantsFromMemo(memo) {
   const raw = String(memo || '').trim();
   if (!raw) return [];
@@ -285,11 +294,17 @@ export function SettlementDock({
             </div>
             <div className="metric-item">
               <span className="metric-label">미정산</span>
-              <span className="metric-value">{pendingSum.toLocaleString('ko-KR')}</span>
+              <span className="metric-value metric-dia-val">
+                <DiamondIcon />
+                <span>{pendingSum.toLocaleString('ko-KR')}</span>
+              </span>
             </div>
             <div className="metric-item">
               <span className="metric-label">기간 정산 합계</span>
-              <span className="metric-value accent">{totalSum.toLocaleString('ko-KR')} 다이아</span>
+              <span className="metric-value accent metric-dia-val">
+                <DiamondIcon />
+                <span>{totalSum.toLocaleString('ko-KR')}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -417,7 +432,7 @@ export default function SettlementView({
   };
 
   return (
-    <div className="content-wrap">
+    <div className="content-wrap settlement-wrap">
       <div className="settlement-list" id="settlementList">
         {filteredSettlements.length === 0 ? (
           <div className="empty-state">조건에 해당하는 정산 내역이 없습니다</div>
@@ -430,8 +445,8 @@ export default function SettlementView({
               <div key={item.id} className={`settle-card${item.settled ? ' done' : ''}`}>
                 <div className="settle-row">
                   <div className="settle-time tabular settle-dim">
-                    <span>{formatDateISO(item.killTime)}</span>
-                    <span>{formatHMS(item.killTime)}</span>
+                    <span className="settle-time-date">{formatDateISO(item.killTime)}</span>
+                    <span className="settle-time-hms">{formatHMS(item.killTime)}</span>
                   </div>
 
                   <div className="settle-boss-col settle-dim">
@@ -458,105 +473,108 @@ export default function SettlementView({
                     <ItemArt itemName={item.itemName} size={58} />
                   </div>
 
-                  <div className="settle-main-col settle-dim">
+                  <div className="settle-main-col">
                     <div className="settle-top-line">
-                      <span className="settle-item-name">{item.itemName || '아이템 미지정'}</span>
-                      <DoubleClickField
-                        className="settle-amount-box"
-                        tabular
-                        numericOnly
-                        value={item.amount ? String(item.amount) : ''}
-                        displayText={item.amount ? `${formatNumber(item.amount)} 다이아` : ''}
-                        placeholder="0 다이아"
-                        inputPlaceholder="숫자 입력"
-                        onCommit={(val) => {
-                          const n = Number(String(val).replace(/[^\d]/g, ''));
-                          onUpdateAmount(item.id, n > 0 ? n : 0);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className={`dice-btn${isRolling ? ' rolling' : ''}`}
-                        disabled={item.settled || isRolling}
-                        title={
-                          item.settled
-                            ? '정산 완료된 아이템은 주사위를 돌릴 수 없습니다'
-                            : '참여자 랜덤 추첨'
-                        }
-                        aria-label="참여자 랜덤 추첨"
-                        onClick={() => handleDiceRoll(item)}
-                      >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                      <div className="settle-top-left settle-dim">
+                        <span className="settle-item-name">{item.itemName || '아이템 미지정'}</span>
+                        <DoubleClickField
+                          className="settle-amount-box"
+                          prefix={<DiamondIcon />}
+                          tabular
+                          numericOnly
+                          value={item.amount ? String(item.amount) : ''}
+                          displayText={item.amount ? formatNumber(item.amount) : ''}
+                          placeholder="0"
+                          inputPlaceholder="숫자 입력"
+                          onCommit={(val) => {
+                            const n = Number(String(val).replace(/[^\d]/g, ''));
+                            onUpdateAmount(item.id, n > 0 ? n : 0);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className={`dice-btn${isRolling ? ' rolling' : ''}`}
+                          disabled={item.settled || isRolling}
+                          title={
+                            item.settled
+                              ? '정산 완료된 아이템은 주사위를 돌릴 수 없습니다'
+                              : '참여자 랜덤 추첨'
+                          }
+                          aria-label="참여자 랜덤 추첨"
+                          onClick={() => handleDiceRoll(item)}
                         >
-                          <rect x="3" y="3" width="18" height="18" rx="3" />
-                          <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
-                          <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
-                          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
-                          <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
-                          <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
-                        </svg>
-                      </button>
-                      {slot ? (
-                        <div className="dice-slot-window" key={slot.rollKey}>
-                          <div className="dice-slot-viewport">
-                            <div
-                              className={`dice-slot-reel${slot.active ? ' spun' : ''}`}
-                              style={{
-                                transform: slot.active
-                                  ? `translateY(-${(slot.reel.length - 1) * SLOT_ITEM_HEIGHT}px)`
-                                  : 'translateY(0px)'
-                              }}
-                            >
-                              {slot.reel.map((name, i) => (
-                                <span key={i} className="dice-slot-item">
-                                  {name}
-                                </span>
-                              ))}
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                          </svg>
+                        </button>
+                        {slot ? (
+                          <div className="dice-slot-window" key={slot.rollKey}>
+                            <div className="dice-slot-viewport">
+                              <div
+                                className={`dice-slot-reel${slot.active ? ' spun' : ''}`}
+                                style={{
+                                  transform: slot.active
+                                    ? `translateY(-${(slot.reel.length - 1) * SLOT_ITEM_HEIGHT}px)`
+                                    : 'translateY(0px)'
+                                }}
+                              >
+                                {slot.reel.map((name, i) => (
+                                  <span key={i} className="dice-slot-item">
+                                    {name}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ) : (
-                        item.winner && (
-                          <span
-                            className={`dice-winner-badge${item.winner === '후보 없음' ? ' empty' : ''}`}
-                          >
-                            {item.winner}
-                          </span>
-                        )
-                      )}
+                        ) : (
+                          item.winner && (
+                            <span
+                              className={`dice-winner-badge${item.winner === '후보 없음' ? ' empty' : ''}`}
+                            >
+                              {item.winner}
+                            </span>
+                          )
+                        )}
+                      </div>
+
+                      <HoldWaterButton
+                        className={`btn btn-settled${item.settled ? ' is-done' : ' is-pending'}`}
+                        durationMs={item.settled ? 3000 : 1000}
+                        title={
+                          item.settled
+                            ? '3초간 누르면 미정산 상태로 되돌립니다'
+                            : '1초간 누르면 정산 완료 처리됩니다'
+                        }
+                        onComplete={() => {
+                          clearSlotFor(item.id);
+                          onToggleSettled(item.id);
+                        }}
+                      >
+                        {item.settled ? '완료됨' : '미정산'}
+                      </HoldWaterButton>
                     </div>
                     <DoubleClickField
-                      className="settle-memo-box"
+                      className="settle-memo-box settle-dim"
                       value={item.memo}
                       displayText={item.memo}
                       placeholder="참여자1, 참여자2 / 메모"
                       onCommit={(val) => onUpdateMemo(item.id, val.trim())}
                     />
                   </div>
-
-                  <HoldWaterButton
-                    className={`btn btn-settled${item.settled ? ' is-done' : ' is-pending'}`}
-                    durationMs={item.settled ? 3000 : 1000}
-                    title={
-                      item.settled
-                        ? '3초간 누르면 미정산 상태로 되돌립니다'
-                        : '1초간 누르면 정산 완료 처리됩니다'
-                    }
-                    onComplete={() => {
-                      clearSlotFor(item.id);
-                      onToggleSettled(item.id);
-                    }}
-                  >
-                    {item.settled ? '완료됨' : '미정산'}
-                  </HoldWaterButton>
                 </div>
               </div>
             );

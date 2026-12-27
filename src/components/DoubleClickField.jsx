@@ -7,6 +7,7 @@ export default function DoubleClickField({
   displayText,
   placeholder,
   inputPlaceholder,
+  prefix,
   className = '',
   tabular = false,
   numericOnly = false,
@@ -160,6 +161,7 @@ export default function DoubleClickField({
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
       >
+        {prefix && <span className="dbl-prefix">{prefix}</span>}
         <span className={`dbl-display${tabular ? ' tabular' : ''}${isEmpty ? ' placeholder' : ''}`}>
           {displayText || placeholder}
         </span>
