@@ -1,6 +1,26 @@
 import React from 'react';
+import buildVersion from '../data/buildVersion.json';
 import { buildAlertLines, playAlertTone, previewVoiceClip, stopVoicePlayback } from '../utils/media';
 import { MIN } from '../utils/time';
+
+const BUILD_VERSION_STR = `${Number(buildVersion?.major) || 1}.${String(Number(buildVersion?.minor) || 0).padStart(2, '0')}.${String(Number(buildVersion?.patch) || 0).padStart(3, '0')}`;
+
+const ALERT_DURATION_OPTIONS = [
+  { sec: 3, label: '3초' },
+  { sec: 5, label: '5초' },
+  { sec: 10, label: '10초' },
+  { sec: 30, label: '30초' },
+  { sec: 60, label: '1분' }
+];
+
+const CUT_MISS_DURATION_OPTIONS = [
+  { sec: 15, label: '15초' },
+  { sec: 30, label: '30초' },
+  { sec: 60, label: '1분' },
+  { sec: 120, label: '2분' },
+  { sec: 180, label: '3분' },
+  { sec: 300, label: '5분' }
+];
 
 const ALERT_CHIPS = [
   { min: 0, label: '등장' },
@@ -8,6 +28,14 @@ const ALERT_CHIPS = [
   { min: 2, label: '2분' },
   { min: 3, label: '3분' },
   { min: 5, label: '5분' }
+];
+
+const PRE_ALERT_OPTIONS = [
+  { sec: 1, label: '-1초' },
+  { sec: 3, label: '-3초' },
+  { sec: 5, label: '-5초' },
+  { sec: 10, label: '-10초' },
+  { sec: 0, label: 'OFF' }
 ];
 
 const DELAY_ALERT_OPTIONS = [
@@ -47,11 +75,42 @@ export default function SettingsView({
     });
   };
 
+  const alertArea = settings.alertArea || { browser: true, system: true };
+  const isAlertAreaOff = !alertArea.browser && !alertArea.system;
+  const isAlertContentOff = settings.alertContent === 'off';
+  const isAlertDurationDisabled = isAlertContentOff || isAlertAreaOff;
+
+  const toggleAlertArea = (key) => {
+    const nextVal = !alertArea[key];
+    onUpdateSettings({
+      alertArea: {
+        ...alertArea,
+        [key]: nextVal
+      }
+    });
+    if (
+      key === 'system' &&
+      nextVal &&
+      typeof window !== 'undefined' &&
+      window.location.protocol !== 'file:' &&
+      'Notification' in window &&
+      Notification.permission === 'default'
+    ) {
+      Notification.requestPermission().catch(() => {});
+    }
+  };
+
+  const turnOffAlertArea = () => {
+    onUpdateSettings({
+      alertArea: { browser: false, system: false }
+    });
+  };
+
   return (
     <div className="settings-wrap">
       <div className="setting-group">
         <div className="setting-row">
-          <span className="setting-title">등장 알림 (윈도우 팝업)</span>
+          <span className="setting-title">보스등장 알림</span>
           <div className="setting-control">
             {ALERT_CHIPS.map((c) => (
               <button
@@ -63,14 +122,27 @@ export default function SettingsView({
                 {c.label}
               </button>
             ))}
-            <button className="btn" type="button" onClick={() => onTestAlert(previewMin)}>
-              미리보기
-            </button>
           </div>
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">등장 지연 알림</span>
+          <span className="setting-title">보스등장 미리 알림</span>
+          <div className="setting-control">
+            {PRE_ALERT_OPTIONS.map((opt) => (
+              <button
+                key={opt.sec}
+                type="button"
+                className={`chip-toggle${(settings.preAlertSec ?? 0) === opt.sec ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ preAlertSec: opt.sec })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <span className="setting-title">보스등장 대기 알림</span>
           <div className="setting-control">
             {DELAY_ALERT_OPTIONS.map((opt) => (
               <button
@@ -82,6 +154,35 @@ export default function SettingsView({
                 {opt.label}
               </button>
             ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="setting-group">
+        <div className="setting-row">
+          <span className="setting-title">알림 영역</span>
+          <div className="setting-control">
+            <button
+              type="button"
+              className={`chip-toggle${alertArea.browser ? ' active' : ''}`}
+              onClick={() => toggleAlertArea('browser')}
+            >
+              브라우저
+            </button>
+            <button
+              type="button"
+              className={`chip-toggle${alertArea.system ? ' active' : ''}`}
+              onClick={() => toggleAlertArea('system')}
+            >
+              시스템
+            </button>
+            <button
+              type="button"
+              className={`chip-toggle${isAlertAreaOff ? ' active' : ''}`}
+              onClick={turnOffAlertArea}
+            >
+              OFF
+            </button>
           </div>
         </div>
 
@@ -101,22 +202,32 @@ export default function SettingsView({
                 className={`seg-btn${settings.alertContent === 'full' ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ alertContent: 'full' })}
               >
-                남은시간 + 보스이름(젠확률)
+                보스이름+남은시간
+              </button>
+              <button
+                type="button"
+                className={`seg-btn${settings.alertContent === 'off' ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ alertContent: 'off' })}
+              >
+                OFF
               </button>
             </div>
+            <button className="btn" type="button" onClick={() => onTestAlert(previewMin)}>
+              미리보기
+            </button>
           </div>
         </div>
 
         <div className="win-toast-preview">
-          <div className="win-toast-card">
+          <div className="win-toast-card" style={isAlertAreaOff ? { opacity: 0.42 } : undefined}>
             <div className="win-toast-top">
               <div className="win-toast-icon">
                 <img src={iconSrc} alt="" />
               </div>
               <div className="win-toast-text">
                 <div className="win-toast-title">BOSS TIME</div>
-                <div className="win-toast-line">{line1}</div>
-                <div className="win-toast-line sub">{line2}</div>
+                {line1 && <div className="win-toast-line">{line1}</div>}
+                {line2 && <div className="win-toast-line sub">{line2}</div>}
               </div>
             </div>
             {previewMin === 0 && (
@@ -125,6 +236,55 @@ export default function SettingsView({
                 <span className="btn btn-miss toast-action-btn">멍</span>
               </div>
             )}
+          </div>
+        </div>
+
+        <div className={`setting-row${isAlertDurationDisabled ? ' is-disabled-row' : ''}`}>
+          <span className="setting-title">알림 표시 시간</span>
+          <div className="setting-control">
+            {ALERT_DURATION_OPTIONS.map((opt) => (
+              <button
+                key={opt.sec}
+                type="button"
+                disabled={isAlertDurationDisabled}
+                className={`chip-toggle${(settings.alertDurationSec ?? 10) === opt.sec ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ alertDurationSec: opt.sec })}
+              >
+                {opt.label}
+              </button>
+            ))}
+            <span className="auto-chip-wrap">
+              <button
+                type="button"
+                disabled={isAlertDurationDisabled}
+                className={`chip-toggle${settings.alertDurationAuto ? ' active' : ''}`}
+                onClick={() =>
+                  onUpdateSettings({ alertDurationAuto: !settings.alertDurationAuto })
+                }
+              >
+                자동
+              </button>
+              <span className="fast-hover-tooltip" role="tooltip">
+                보스 동시 등장 시 음성 재생이 끝날 때까지 팝업창이 유지됩니다
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className={`setting-row${isAlertAreaOff ? ' is-disabled-row' : ''}`}>
+          <span className="setting-title">컷멍 표시 시간</span>
+          <div className="setting-control">
+            {CUT_MISS_DURATION_OPTIONS.map((opt) => (
+              <button
+                key={opt.sec}
+                type="button"
+                disabled={isAlertAreaOff}
+                className={`chip-toggle${(settings.cutMissDurationSec ?? 60) === opt.sec ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ cutMissDurationSec: opt.sec })}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -166,6 +326,18 @@ export default function SettingsView({
         <div className="setting-row">
           <span className="setting-title">음성 알림</span>
           <div className="setting-control">
+            <span className={`auto-chip-wrap${settings.voice ? '' : ' dimmed'}`}>
+              <button
+                type="button"
+                className={`chip-toggle${settings.focusDucking ? ' active' : ''}`}
+                onClick={() => onUpdateSettings({ focusDucking: !settings.focusDucking })}
+              >
+                집중 모드
+              </button>
+              <span className="fast-hover-tooltip align-left" role="tooltip">
+                음성 알림 재생 시 다른 알림 소리를 줄이고 음성을 강조하는 사운드 더킹
+              </span>
+            </span>
             <div className={`seg-group${settings.voice ? '' : ' dimmed'}`}>
               {VOICE_SPEED_OPTIONS.map((sp) => (
                 <button
@@ -178,7 +350,7 @@ export default function SettingsView({
                       previewVoiceClip({
                         bossName: previewTarget.name,
                         minutesLeft: previewMin,
-                        contentMode: settings.alertContent,
+                        contentMode: settings.alertContent === 'off' ? 'full' : settings.alertContent,
                         speed: sp.val,
                         volume: settings.voiceVolume,
                         fallbackText:
@@ -207,7 +379,7 @@ export default function SettingsView({
                     previewVoiceClip({
                       bossName: previewTarget.name,
                       minutesLeft: previewMin,
-                      contentMode: settings.alertContent,
+                      contentMode: settings.alertContent === 'off' ? 'full' : settings.alertContent,
                       speed: settings.voiceSpeed ?? 25,
                       volume: volVal,
                       fallbackText:
@@ -233,7 +405,7 @@ export default function SettingsView({
                     previewVoiceClip({
                       bossName: previewTarget.name,
                       minutesLeft: previewMin,
-                      contentMode: settings.alertContent,
+                      contentMode: settings.alertContent === 'off' ? 'full' : settings.alertContent,
                       speed: settings.voiceSpeed ?? 25,
                       volume: settings.voiceVolume,
                       fallbackText:
@@ -290,6 +462,12 @@ export default function SettingsView({
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="build-version-wrap">
+        <span className="build-version-badge tabular" data-text={BUILD_VERSION_STR}>
+          {BUILD_VERSION_STR}
+        </span>
       </div>
     </div>
   );

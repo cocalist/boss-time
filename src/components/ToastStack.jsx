@@ -20,8 +20,8 @@ export default function ToastStack({
             </div>
             <div className="win-toast-text">
               <div className="win-toast-title">{t.title || 'BOSS TIME'}</div>
-              <div className="win-toast-line">{t.line1}</div>
-              <div className="win-toast-line sub">{t.line2}</div>
+              {t.line1 && <div className="win-toast-line">{t.line1}</div>}
+              {t.line2 && <div className="win-toast-line sub">{t.line2}</div>}
             </div>
             {t.isSpawnAlert && (
               <button
