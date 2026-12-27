@@ -36,10 +36,43 @@ export function getWindowsBinaryIconDataURL() {
 }
 
 // =========================================================
-// SINGLETON WEB AUDIO CONTEXT + AUTO UNLOCK
+// SINGLETON WEB AUDIO CONTEXT + AUTO UNLOCK + FOCUS DUCKING
 // =========================================================
 let sharedAudioCtx = null;
 let unlockBound = false;
+let duckableBusGain = null;
+let focusDuckingEnabled = false;
+
+export function setFocusDucking(enabled) {
+  focusDuckingEnabled = Boolean(enabled);
+  if (!focusDuckingEnabled && duckableBusGain && sharedAudioCtx) {
+    try {
+      const now = sharedAudioCtx.currentTime;
+      duckableBusGain.gain.cancelScheduledValues(now);
+      duckableBusGain.gain.setTargetAtTime(1.0, now, 0.08);
+    } catch (_) {}
+  }
+}
+
+function getDuckableBus(ctx) {
+  if (!ctx) return null;
+  if (!duckableBusGain) {
+    duckableBusGain = ctx.createGain();
+    duckableBusGain.gain.setValueAtTime(1.0, ctx.currentTime);
+    duckableBusGain.connect(ctx.destination);
+  }
+  return duckableBusGain;
+}
+
+function applyVoiceDuck(active) {
+  if (!sharedAudioCtx || !duckableBusGain) return;
+  try {
+    const now = sharedAudioCtx.currentTime;
+    duckableBusGain.gain.cancelScheduledValues(now);
+    const target = active && focusDuckingEnabled ? 0.14 : 1.0;
+    duckableBusGain.gain.setTargetAtTime(target, now, active ? 0.03 : 0.14);
+  } catch (_) {}
+}
 
 function getAudioContext() {
   if (typeof window === 'undefined') return null;
@@ -87,7 +120,8 @@ export function playAlertTone(volumePercent = 75) {
     gain.gain.setValueAtTime(0.16 * vol, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    const bus = getDuckableBus(ctx);
+    gain.connect(bus || ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.36);
   } catch (_) {}
@@ -102,7 +136,6 @@ const decodeInflight = new Map(); // url -> Promise
 function canUseWebAudioFetch() {
   if (typeof window === 'undefined') return false;
   if (window.location.protocol === 'file:') return false;
-  if (window.location.hostname.endsWith('github.io')) return false;
   return Boolean(window.AudioContext || window.webkitAudioContext);
 }
 
@@ -199,16 +232,17 @@ function resolveTtsClipUrl(kind, speed, label) {
   const filename = ttsManifest?.[kind]?.[sp]?.[key];
   if (!filename) return null;
 
+  const folder = ttsManifest.folders?.[kind]?.[sp];
   if (typeof window !== 'undefined') {
     if (window.location.protocol === 'file:') {
-      const folder = ttsManifest.folders?.[kind]?.[sp];
       if (!folder) return null;
       const inDist = /\/dist\/[^/]*$/i.test(window.location.pathname.replace(/\\/g, '/'));
       const prefix = inDist ? '..' : '.';
       return `${prefix}/${encodeURIComponent(folder)}/${encodeURIComponent(filename)}`;
     }
     if (window.location.hostname.endsWith('github.io')) {
-      return null;
+      if (!folder) return null;
+      return `./${encodeURIComponent(folder)}/${encodeURIComponent(filename)}`;
     }
   }
 
@@ -217,6 +251,7 @@ function resolveTtsClipUrl(kind, speed, label) {
 }
 
 function buildVoiceClipUrls(entry) {
+  if (entry.contentMode === 'off') return null;
   const sp = entry.forceFast ? 50 : normalizeSpeed(entry.speed);
   const mins = Math.max(0, Math.round(Number(entry.minutesLeft) || 0));
   const urls = [];
@@ -337,12 +372,33 @@ export function preloadVoicePack(bossNames = [], speed = 25) {
 // =========================================================
 const voiceQueue = [];
 let voicePlaying = false;
+const voiceIdleListeners = new Set();
 const playbackToken = {
   current: 0,
   activeSources: [],
   activeAudio: null,
   activeTimer: null
 };
+
+export function isVoiceBusy() {
+  return voicePlaying || voiceQueue.length > 0;
+}
+
+export function onVoiceIdle(listener) {
+  if (typeof listener !== 'function') return () => {};
+  voiceIdleListeners.add(listener);
+  return () => voiceIdleListeners.delete(listener);
+}
+
+function notifyVoiceIdleIfDone() {
+  if (voicePlaying || voiceQueue.length > 0) return;
+  applyVoiceDuck(false);
+  voiceIdleListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch (_) {}
+  });
+}
 
 function sortVoiceQueue() {
   voiceQueue.sort((a, b) => {
@@ -385,6 +441,7 @@ export function stopVoicePlayback() {
       window.speechSynthesis.cancel();
     } catch (_) {}
   }
+  notifyVoiceIdleIfDone();
 }
 
 async function playClipsViaWebAudio(urls, volume, myToken) {
@@ -396,9 +453,35 @@ async function playClipsViaWebAudio(urls, volume, myToken) {
   if (playbackToken.current !== myToken) return;
 
   return new Promise((resolve) => {
+    getDuckableBus(ctx);
+    applyVoiceDuck(true);
+
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(volume, ctx.currentTime);
-    masterGain.connect(ctx.destination);
+
+    let voiceOutNode = masterGain;
+    let presenceFilter = null;
+    let compressor = null;
+    if (focusDuckingEnabled) {
+      presenceFilter = ctx.createBiquadFilter();
+      presenceFilter.type = 'peaking';
+      presenceFilter.frequency.setValueAtTime(2800, ctx.currentTime);
+      presenceFilter.Q.setValueAtTime(1.1, ctx.currentTime);
+      presenceFilter.gain.setValueAtTime(3.6, ctx.currentTime);
+
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+      compressor.knee.setValueAtTime(14, ctx.currentTime);
+      compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+      compressor.release.setValueAtTime(0.12, ctx.currentTime);
+
+      masterGain.connect(presenceFilter);
+      presenceFilter.connect(compressor);
+      compressor.connect(ctx.destination);
+    } else {
+      voiceOutNode.connect(ctx.destination);
+    }
 
     let cursor = ctx.currentTime + 0.015;
     const sources = [];
@@ -437,6 +520,8 @@ async function playClipsViaWebAudio(urls, volume, myToken) {
       }
       try {
         masterGain.disconnect();
+        presenceFilter?.disconnect();
+        compressor?.disconnect();
       } catch (_) {}
       resolve();
     };
@@ -559,6 +644,8 @@ async function processVoiceQueue() {
       voicePlaying = false;
       if (voiceQueue.length > 0) {
         processVoiceQueue();
+      } else {
+        notifyVoiceIdleIfDone();
       }
     }
   }
@@ -567,14 +654,19 @@ async function processVoiceQueue() {
 export function enqueueBossVoiceBatch(entries, enabled) {
   if (!enabled || !Array.isArray(entries) || entries.length === 0) return;
 
-  const isSimultaneous = entries.length >= 2 || voicePlaying || voiceQueue.length > 0;
-  if (isSimultaneous) {
+  const validEntries = entries.filter((e) => e.contentMode !== 'off');
+  if (validEntries.length === 0) return;
+
+  // Force fast (50) playback whenever 3 or more boss alerts fire simultaneously
+  const totalPending = (voicePlaying ? 1 : 0) + voiceQueue.length + validEntries.length;
+  const isForceFast = validEntries.length >= 3 || totalPending >= 3;
+  if (isForceFast) {
     voiceQueue.forEach((q) => {
       q.forceFast = true;
     });
   }
 
-  for (const e of entries) {
+  for (const e of validEntries) {
     voiceQueue.push({
       bossName: e.bossName || '',
       gradeRank: Number(e.gradeRank) || 0,
@@ -583,7 +675,7 @@ export function enqueueBossVoiceBatch(entries, enabled) {
       speed: normalizeSpeed(e.speed),
       volume: e.volume ?? 75,
       fallbackText: e.fallbackText || '',
-      forceFast: Boolean(e.forceFast || isSimultaneous)
+      forceFast: Boolean(e.forceFast || isForceFast)
     });
   }
 
@@ -631,6 +723,9 @@ export function speakAlert(text, enabled, volumePercent = 75) {
 }
 
 export function buildAlertLines(boss, minutesLeft, contentMode = 'full') {
+  if (contentMode === 'off') {
+    return { line1: '', line2: '' };
+  }
   const isNow = minutesLeft === 0;
   const mStr = isNow ? '지금 등장' : `${pad(minutesLeft)}:00 남음`;
   if (contentMode === 'remain') {
@@ -661,6 +756,9 @@ export function formatThresholdLabel(thresholdMin) {
 }
 
 export function buildDelayAlertLines(boss, thresholdMin, nowMs, contentMode = 'full') {
+  if (contentMode === 'off') {
+    return { line1: '', line2: '', spoken: '' };
+  }
   const thresholdLabel = formatThresholdLabel(thresholdMin);
   const remainKor = formatKoreanDuration(boss.nextSpawnAt - nowMs);
   if (contentMode === 'remain') {

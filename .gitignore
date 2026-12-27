@@ -30,8 +30,6 @@ authkey*
 *.sqlite3
 /data/
 Gemini_Generated_Gif.gif
-BOSS NAME TTS_*/
-BOSS APPEAR_*/
 TTS_*/
 public/item-icons/
 improvememt/image/icons/
