@@ -609,21 +609,53 @@ function singleFileBuild() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), devEntryPlugin(), playncLivePriceProxy(), singleFileBuild()],
-  server: {
-    host: true,
-    port: 5173
-  },
-  build: {
-    cssCodeSplit: false,
-    assetsInlineLimit: 100000000,
-    rollupOptions: {
-      input: path.resolve(process.cwd(), 'src', 'entry.html'),
-      output: {
-        format: 'iife',
-        inlineDynamicImports: true
-      }
+function bumpBuildVersionOnBuild() {
+  const versionPath = path.resolve(process.cwd(), 'src', 'data', 'buildVersion.json');
+  let ver = { major: 1, minor: 0, patch: 0 };
+  try {
+    if (fs.existsSync(versionPath)) {
+      const parsed = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+      ver = {
+        major: Number(parsed.major) || 1,
+        minor: Number(parsed.minor) || 0,
+        patch: Number(parsed.patch) || 0
+      };
+    }
+  } catch (_) {}
+
+  ver.patch += 1;
+  if (ver.patch > 999) {
+    ver.patch = 0;
+    ver.minor += 1;
+    if (ver.minor > 99) {
+      ver.minor = 0;
+      ver.major += 1;
     }
   }
+  fs.writeFileSync(versionPath, `${JSON.stringify(ver, null, 2)}\n`, 'utf8');
+  return ver;
+}
+
+export default defineConfig(({ command }) => {
+  if (command === 'build') {
+    bumpBuildVersionOnBuild();
+  }
+  return {
+    plugins: [react(), devEntryPlugin(), playncLivePriceProxy(), singleFileBuild()],
+    server: {
+      host: true,
+      port: 5173
+    },
+    build: {
+      cssCodeSplit: false,
+      assetsInlineLimit: 100000000,
+      rollupOptions: {
+        input: path.resolve(process.cwd(), 'src', 'entry.html'),
+        output: {
+          format: 'iife',
+          inlineDynamicImports: true
+        }
+      }
+    }
+  };
 });
