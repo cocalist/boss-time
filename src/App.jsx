@@ -10,13 +10,14 @@ import SettlementView, {
 } from './components/SettlementView';
 import SettingsView from './components/SettingsView';
 import ToastStack from './components/ToastStack';
-import { createInitialBosses, createInitialSettlements } from './data/catalog';
+import { GRADE_META, createInitialBosses, createInitialSettlements } from './data/catalog';
 import {
   buildAlertLines,
   buildDelayAlertLines,
+  enqueueBossVoiceBatch,
   getWindowsBinaryIconDataURL,
   playAlertTone,
-  speakAlert
+  preloadVoicePack
 } from './utils/media';
 import { MIN, formatDateISO, formatHMS } from './utils/time';
 
@@ -47,12 +48,13 @@ function loadInitialClanNames() {
 
 const DEFAULT_SETTINGS = {
   alertMins: { 0: true, 1: true, 2: false, 3: false, 5: true },
-  delayAlertMin: 30,
+  delayAlertMin: 60,
   alertContent: 'full',
   sound: true,
   soundVolume: 75,
   voice: true,
   voiceVolume: 75,
+  voiceSpeed: 25,
   fontSize: 'md',
   theme: 'dark'
 };
@@ -130,6 +132,15 @@ export default function App() {
     document.documentElement.dataset.fontsize = settings.fontSize;
   }, [settings.fontSize]);
 
+  // Preload active speed + fast(50) MP3 voice buffers into Web Audio RAM
+  useEffect(() => {
+    if (!settings.voice) return;
+    preloadVoicePack(
+      bossesRef.current.map((b) => b.name),
+      settings.voiceSpeed ?? 25
+    );
+  }, [settings.voice, settings.voiceSpeed]);
+
   const touchInteraction = useCallback(() => {
     lastInteractionRef.current = Date.now();
   }, []);
@@ -190,41 +201,74 @@ export default function App() {
     [dismissToast]
   );
 
-  const triggerWindowsNotification = useCallback(
-    (boss, minutesLeft) => {
+  const triggerBossAlertsBatch = useCallback(
+    (alertList) => {
+      if (!alertList || alertList.length === 0) return;
       const cfg = settingsRef.current;
-      const { line1, line2 } = buildAlertLines(boss, minutesLeft, cfg.alertContent);
-      const isSpawnAlert = minutesLeft === 0;
 
-      if (cfg.sound) playAlertTone(cfg.soundVolume);
-
-      const spoken = isSpawnAlert
-        ? cfg.alertContent === 'remain'
-          ? '보스가 등장했습니다.'
-          : `${boss.name}, 지금 등장했습니다.`
-        : cfg.alertContent === 'remain'
-          ? `다음 보스 등장 ${minutesLeft}분 전입니다.`
-          : `${boss.name}, ${minutesLeft}분 후 등장 예정입니다.`;
-      speakAlert(spoken, cfg.voice, cfg.voiceVolume);
-
-      // Always display in-app Windows toast immediately without browser permission prompts
-      pushFallbackToast(line1, line2, {
-        bossId: boss.id || null,
-        isSpawnAlert
+      // Sort by Boss Grade DESC -> Boss Name 가나다 ASC -> minutesLeft ASC
+      const sorted = [...alertList].sort((a, b) => {
+        const ra = GRADE_META[a.boss.grade]?.rank || 0;
+        const rb = GRADE_META[b.boss.grade]?.rank || 0;
+        if (rb !== ra) return rb - ra;
+        const nameCmp = (a.boss.name || '').localeCompare(b.boss.name || '', 'ko');
+        if (nameCmp !== 0) return nameCmp;
+        return a.minutesLeft - b.minutesLeft;
       });
 
-      // Only invoke native Notification if already granted (never trigger permission popup)
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('BOSS TIME', {
-            body: `${line1}\n${line2}`,
-            icon: iconSrc,
-            silent: !cfg.sound
-          });
-        } catch (_) {}
+      const forceFast = sorted.length >= 2;
+      if (cfg.sound) playAlertTone(cfg.soundVolume);
+
+      const voiceEntries = [];
+      for (const { boss, minutesLeft } of sorted) {
+        const { line1, line2 } = buildAlertLines(boss, minutesLeft, cfg.alertContent);
+        const isSpawnAlert = minutesLeft === 0;
+
+        const fallbackText = isSpawnAlert
+          ? cfg.alertContent === 'remain'
+            ? '보스가 등장했습니다.'
+            : `${boss.name}, 등장했습니다.`
+          : cfg.alertContent === 'remain'
+            ? `보스 등장시간까지 ${minutesLeft}분 남았습니다.`
+            : `${boss.name}, 등장시간 ${minutesLeft}분 남았습니다.`;
+
+        voiceEntries.push({
+          bossName: boss.name,
+          gradeRank: GRADE_META[boss.grade]?.rank || 0,
+          minutesLeft,
+          contentMode: cfg.alertContent,
+          speed: cfg.voiceSpeed ?? 25,
+          volume: cfg.voiceVolume,
+          fallbackText,
+          forceFast
+        });
+
+        pushFallbackToast(line1, line2, {
+          bossId: boss.id || null,
+          isSpawnAlert
+        });
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('BOSS TIME', {
+              body: `${line1}\n${line2}`,
+              icon: iconSrc,
+              silent: !cfg.sound
+            });
+          } catch (_) {}
+        }
       }
+
+      enqueueBossVoiceBatch(voiceEntries, cfg.voice);
     },
     [iconSrc, pushFallbackToast]
+  );
+
+  const triggerWindowsNotification = useCallback(
+    (boss, minutesLeft) => {
+      triggerBossAlertsBatch([{ boss, minutesLeft }]);
+    },
+    [triggerBossAlertsBatch]
   );
 
   const triggerDelayNotification = useCallback(
@@ -238,7 +282,23 @@ export default function App() {
       );
 
       if (cfg.sound) playAlertTone(cfg.soundVolume);
-      speakAlert(spoken, cfg.voice, cfg.voiceVolume);
+
+      const remainMin = Math.max(1, Math.ceil((boss.nextSpawnAt - currentNow) / MIN));
+      enqueueBossVoiceBatch(
+        [
+          {
+            bossName: boss.name,
+            gradeRank: GRADE_META[boss.grade]?.rank || 0,
+            minutesLeft: remainMin,
+            contentMode: cfg.alertContent,
+            speed: cfg.voiceSpeed ?? 25,
+            volume: cfg.voiceVolume,
+            fallbackText: spoken,
+            forceFast: false
+          }
+        ],
+        cfg.voice
+      );
 
       pushFallbackToast(line1, line2, {
         title: 'BOSS TIME · 등장 지연 알림',
@@ -270,6 +330,7 @@ export default function App() {
       const cfg = settingsRef.current;
       const currentBosses = bossesRef.current;
       const transferredRecords = [];
+      const triggeredAlerts = [];
       let changed = false;
 
       const updatedBosses = currentBosses.map((b) => {
@@ -295,7 +356,7 @@ export default function App() {
             bossMutated = true;
             // Hidden world bosses keep running their schedule, but suppress alerts while hidden
             if (!b.isWorldBoss || showWorldBossesRef.current) {
-              triggerWindowsNotification(b, m);
+              triggeredAlerts.push({ boss: b, minutesLeft: m });
             }
           }
         });
@@ -407,6 +468,10 @@ export default function App() {
         }
       }
 
+      if (triggeredAlerts.length > 0) {
+        triggerBossAlertsBatch(triggeredAlerts);
+      }
+
       if (changed) setBosses(finalBosses);
       if (transferredRecords.length > 0) {
         setSettlements((prev) => [...transferredRecords, ...prev]);
@@ -414,7 +479,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [triggerWindowsNotification, triggerDelayNotification]);
+  }, [triggerBossAlertsBatch, triggerDelayNotification]);
 
   // Schedule Actions
   const handleResetAll = useCallback(() => {

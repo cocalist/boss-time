@@ -1,3 +1,4 @@
+import ttsManifest from '../data/ttsManifest.json';
 import { formatHMS, pad } from './time';
 
 let cachedIconDataURL = null;
@@ -34,12 +35,50 @@ export function getWindowsBinaryIconDataURL() {
   return cachedIconDataURL;
 }
 
+// =========================================================
+// SINGLETON WEB AUDIO CONTEXT + AUTO UNLOCK
+// =========================================================
+let sharedAudioCtx = null;
+let unlockBound = false;
+
+function getAudioContext() {
+  if (typeof window === 'undefined') return null;
+  if (!sharedAudioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    sharedAudioCtx = new AudioCtx();
+  }
+  if (!unlockBound) {
+    unlockBound = true;
+    const unlock = () => {
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+  }
+  return sharedAudioCtx;
+}
+
+async function ensureAudioReady() {
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch (_) {}
+  }
+  return ctx;
+}
+
 export function playAlertTone(volumePercent = 75) {
   const vol = Math.max(0, Math.min(100, Number(volumePercent) || 0)) / 100;
   if (vol <= 0) return;
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -54,7 +93,531 @@ export function playAlertTone(volumePercent = 75) {
   } catch (_) {}
 }
 
-export function speakAlert(text, enabled, volumePercent = 80) {
+// =========================================================
+// IN-MEMORY AUDIOBUFFER CACHE (fetch + AudioContext + silence trim)
+// =========================================================
+const bufferCache = new Map(); // url -> { buffer, offset, duration }
+const decodeInflight = new Map(); // url -> Promise
+
+function canUseWebAudioFetch() {
+  if (typeof window === 'undefined') return false;
+  if (window.location.protocol === 'file:') return false;
+  if (window.location.hostname.endsWith('github.io')) return false;
+  return Boolean(window.AudioContext || window.webkitAudioContext);
+}
+
+function computeTrimmedClip(audioBuffer) {
+  const sampleRate = audioBuffer.sampleRate || 24000;
+  const totalDur = audioBuffer.duration || 0;
+  if (totalDur <= 0.08) {
+    return { buffer: audioBuffer, offset: 0, duration: totalDur, gainScale: 1 };
+  }
+
+  const data = audioBuffer.getChannelData(0);
+  const len = data.length;
+  const threshold = 0.008; // ~-42 dBFS to strip Edge TTS silent MP3 padding
+
+  let first = 0;
+  while (first < len && Math.abs(data[first]) < threshold) first += 1;
+
+  let last = len - 1;
+  while (last > first && Math.abs(data[last]) < threshold) last -= 1;
+
+  if (first >= last) {
+    return { buffer: audioBuffer, offset: 0, duration: totalDur, gainScale: 1 };
+  }
+
+  // Compute RMS & peak inside voiced span for consistent perceived loudness across all clips
+  let sumSq = 0;
+  let peak = 0;
+  const span = Math.max(1, last - first + 1);
+  for (let i = first; i <= last; i += 1) {
+    const v = Math.abs(data[i]);
+    sumSq += v * v;
+    if (v > peak) peak = v;
+  }
+  const rms = Math.sqrt(sumSq / span);
+  const targetRms = 0.16;
+  let gainScale = rms > 0.005 ? targetRms / rms : 1;
+  // Prevent clipping and clamp compensation cleanly
+  if (peak > 0 && gainScale * peak > 0.95) {
+    gainScale = 0.95 / peak;
+  }
+  gainScale = Math.max(0.65, Math.min(1.4, gainScale));
+
+  const startSec = Math.max(0, first / sampleRate - 0.015);
+  const endSec = Math.min(totalDur, last / sampleRate + 0.035);
+  const durSec = Math.max(0.04, endSec - startSec);
+  return { buffer: audioBuffer, offset: startSec, duration: durSec, gainScale };
+}
+
+async function loadAudioBuffer(url) {
+  const cached = bufferCache.get(url);
+  if (cached) return cached;
+
+  if (decodeInflight.has(url)) {
+    return decodeInflight.get(url);
+  }
+
+  const task = (async () => {
+    const ctx = getAudioContext();
+    if (!ctx) throw new Error('no_audio_context');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`http_${res.status}`);
+    const arrayBuf = await res.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+    const entry = computeTrimmedClip(decoded);
+    bufferCache.set(url, entry);
+    return entry;
+  })().finally(() => {
+    decodeInflight.delete(url);
+  });
+
+  decodeInflight.set(url, task);
+  return task;
+}
+
+// =========================================================
+// MP3 MANIFEST RESOLVER & CLIP BUILDER
+// =========================================================
+function normalizeTtsKey(str) {
+  return String(str || '')
+    .replace(/[_\s]+/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeSpeed(speed) {
+  const n = Number(speed);
+  if (n === 0 || n === 25 || n === 50) return n;
+  return 25;
+}
+
+function resolveTtsClipUrl(kind, speed, label) {
+  const sp = normalizeSpeed(speed);
+  const key = normalizeTtsKey(label);
+  const filename = ttsManifest?.[kind]?.[sp]?.[key];
+  if (!filename) return null;
+
+  if (typeof window !== 'undefined') {
+    if (window.location.protocol === 'file:') {
+      const folder = ttsManifest.folders?.[kind]?.[sp];
+      if (!folder) return null;
+      const inDist = /\/dist\/[^/]*$/i.test(window.location.pathname.replace(/\\/g, '/'));
+      const prefix = inDist ? '..' : '.';
+      return `${prefix}/${encodeURIComponent(folder)}/${encodeURIComponent(filename)}`;
+    }
+    if (window.location.hostname.endsWith('github.io')) {
+      return null;
+    }
+  }
+
+  // Use prefix-independent key lookup on local/LAN server so renumbered MP3s never 404
+  return `/api/tts/by-key/${kind}/${sp}/${encodeURIComponent(key)}`;
+}
+
+function buildVoiceClipUrls(entry) {
+  const sp = entry.forceFast ? 50 : normalizeSpeed(entry.speed);
+  const mins = Math.max(0, Math.round(Number(entry.minutesLeft) || 0));
+  const urls = [];
+
+  if (entry.contentMode === 'remain') {
+    if (mins === 0) {
+      const u = resolveTtsClipUrl('appear', sp, '보스가_등장했습니다');
+      if (!u) return null;
+      urls.push(u);
+      return urls;
+    }
+    if (mins <= 60) {
+      const u = resolveTtsClipUrl('appear', sp, `보스_등장시간까지_${mins}분_남았습니다`);
+      if (!u) return null;
+      urls.push(u);
+      return urls;
+    }
+    const h = Math.min(12, Math.floor(mins / 60));
+    const m = mins % 60;
+    const uh = resolveTtsClipUrl('appear', sp, `${h}시간`);
+    if (uh) urls.push(uh);
+    if (m > 0) {
+      const um = resolveTtsClipUrl('appear', sp, `보스_등장시간까지_${m}분_남았습니다`);
+      if (!um) return null;
+      urls.push(um);
+    } else if (!uh) {
+      return null;
+    }
+    return urls;
+  }
+
+  // contentMode === 'full' (보스 이름 + 등장/남은시간)
+  const bossUrl = resolveTtsClipUrl('name', sp, entry.bossName);
+  if (!bossUrl) return null;
+  urls.push(bossUrl);
+
+  if (mins === 0) {
+    const u = resolveTtsClipUrl('appear', sp, '등장했습니다');
+    if (!u) return null;
+    urls.push(u);
+    return urls;
+  }
+  if (mins <= 60) {
+    const u = resolveTtsClipUrl('appear', sp, `등장시간_${mins}분_남았습니다`);
+    if (!u) return null;
+    urls.push(u);
+    return urls;
+  }
+  const h = Math.min(12, Math.floor(mins / 60));
+  const m = mins % 60;
+  const uh = resolveTtsClipUrl('appear', sp, `${h}시간`);
+  if (uh) urls.push(uh);
+  if (m > 0) {
+    const um = resolveTtsClipUrl('appear', sp, `등장시간_${m}분_남았습니다`);
+    if (!um) return null;
+    urls.push(um);
+  }
+  return urls;
+}
+
+// Background RAM preloader: decodes core phrases & boss names into AudioBuffer memory
+let preloadSerial = 0;
+
+export function preloadVoicePack(bossNames = [], speed = 25) {
+  if (!canUseWebAudioFetch()) return;
+  const mySerial = ++preloadSerial;
+  const speeds = [...new Set([normalizeSpeed(speed), 50])]; // selected speed + forced fast(50)
+
+  const coreAppearLabels = [
+    '등장했습니다',
+    '보스가_등장했습니다',
+    '등장시간_1분_남았습니다',
+    '등장시간_2분_남았습니다',
+    '등장시간_3분_남았습니다',
+    '등장시간_5분_남았습니다',
+    '보스_등장시간까지_1분_남았습니다',
+    '보스_등장시간까지_2분_남았습니다',
+    '보스_등장시간까지_3분_남았습니다',
+    '보스_등장시간까지_5분_남았습니다',
+    '1시간',
+    '2시간'
+  ];
+
+  const queueUrls = [];
+  for (const sp of speeds) {
+    for (const label of coreAppearLabels) {
+      const u = resolveTtsClipUrl('appear', sp, label);
+      if (u && !bufferCache.has(u)) queueUrls.push(u);
+    }
+    for (const bn of bossNames) {
+      const u = resolveTtsClipUrl('name', sp, bn);
+      if (u && !bufferCache.has(u)) queueUrls.push(u);
+    }
+  }
+
+  if (queueUrls.length === 0) return;
+
+  const uniqueUrls = [...new Set(queueUrls)];
+  const CONCURRENCY = 6;
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < uniqueUrls.length && preloadSerial === mySerial) {
+      const u = uniqueUrls[cursor++];
+      try {
+        await loadAudioBuffer(u);
+      } catch (_) {}
+    }
+  };
+
+  Promise.all(Array.from({ length: Math.min(CONCURRENCY, uniqueUrls.length) }, worker)).catch(
+    () => {}
+  );
+}
+
+// =========================================================
+// SEQUENTIAL PRIORITY VOICE QUEUE (Sample-Accurate Web Audio API)
+// =========================================================
+const voiceQueue = [];
+let voicePlaying = false;
+const playbackToken = {
+  current: 0,
+  activeSources: [],
+  activeAudio: null,
+  activeTimer: null
+};
+
+function sortVoiceQueue() {
+  voiceQueue.sort((a, b) => {
+    if (b.gradeRank !== a.gradeRank) return b.gradeRank - a.gradeRank;
+    const nameCmp = (a.bossName || '').localeCompare(b.bossName || '', 'ko');
+    if (nameCmp !== 0) return nameCmp;
+    return (a.minutesLeft || 0) - (b.minutesLeft || 0);
+  });
+}
+
+export function stopVoicePlayback() {
+  playbackToken.current += 1;
+  voiceQueue.length = 0;
+  voicePlaying = false;
+
+  if (playbackToken.activeTimer) {
+    clearTimeout(playbackToken.activeTimer);
+    playbackToken.activeTimer = null;
+  }
+
+  for (const src of playbackToken.activeSources) {
+    try {
+      src.onended = null;
+      src.stop();
+      src.disconnect();
+    } catch (_) {}
+  }
+  playbackToken.activeSources = [];
+
+  if (playbackToken.activeAudio) {
+    try {
+      playbackToken.activeAudio.pause();
+      playbackToken.activeAudio.src = '';
+    } catch (_) {}
+    playbackToken.activeAudio = null;
+  }
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+}
+
+async function playClipsViaWebAudio(urls, volume, myToken) {
+  const ctx = await ensureAudioReady();
+  if (!ctx || playbackToken.current !== myToken) return;
+
+  // Fetch & decode all clips in parallel into RAM (instant if already preloaded)
+  const decodedClips = await Promise.all(urls.map((u) => loadAudioBuffer(u)));
+  if (playbackToken.current !== myToken) return;
+
+  return new Promise((resolve) => {
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(volume, ctx.currentTime);
+    masterGain.connect(ctx.destination);
+
+    let cursor = ctx.currentTime + 0.015;
+    const sources = [];
+    const clipGains = [];
+
+    for (let i = 0; i < decodedClips.length; i += 1) {
+      const clip = decodedClips[i];
+      const clipGain = ctx.createGain();
+      clipGain.gain.setValueAtTime(clip.gainScale || 1, cursor);
+      clipGain.connect(masterGain);
+      clipGains.push(clipGain);
+
+      const src = ctx.createBufferSource();
+      src.buffer = clip.buffer;
+      src.connect(clipGain);
+      src.start(cursor, clip.offset, clip.duration);
+      sources.push(src);
+      cursor += clip.duration + 0.02; // 20ms crisp natural seam between words
+    }
+
+    playbackToken.activeSources = sources;
+    let finished = false;
+
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      if (playbackToken.activeTimer) {
+        clearTimeout(playbackToken.activeTimer);
+        playbackToken.activeTimer = null;
+      }
+      playbackToken.activeSources = [];
+      for (const cg of clipGains) {
+        try {
+          cg.disconnect();
+        } catch (_) {}
+      }
+      try {
+        masterGain.disconnect();
+      } catch (_) {}
+      resolve();
+    };
+
+    const lastSrc = sources[sources.length - 1];
+    if (lastSrc) {
+      lastSrc.onended = done;
+    }
+
+    const totalMs = Math.max(80, Math.ceil((cursor - ctx.currentTime) * 1000) + 160);
+    playbackToken.activeTimer = setTimeout(done, totalMs);
+  });
+}
+
+function playSingleHtmlAudio(url, volume, myToken) {
+  return new Promise((resolve, reject) => {
+    if (playbackToken.current !== myToken) {
+      resolve('cancelled');
+      return;
+    }
+    const audio = new Audio(url);
+    audio.volume = volume;
+    audio.preload = 'auto';
+    playbackToken.activeAudio = audio;
+
+    const cleanup = () => {
+      audio.onended = null;
+      audio.onerror = null;
+      if (playbackToken.activeAudio === audio) playbackToken.activeAudio = null;
+    };
+
+    audio.onended = () => {
+      cleanup();
+      resolve('ended');
+    };
+    audio.onerror = () => {
+      cleanup();
+      reject(new Error('audio_load_error'));
+    };
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        cleanup();
+        reject(err);
+      });
+    }
+  });
+}
+
+function speakFallbackPromise(text, volume, speed, myToken) {
+  return new Promise((resolve) => {
+    if (playbackToken.current !== myToken || !('speechSynthesis' in window) || volume <= 0) {
+      resolve();
+      return;
+    }
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = speed === 50 ? 1.42 : speed === 0 ? 0.92 : 1.15;
+      u.volume = volume;
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      window.speechSynthesis.speak(u);
+    } catch (_) {
+      resolve();
+    }
+  });
+}
+
+async function processVoiceQueue() {
+  if (voicePlaying) return;
+  voicePlaying = true;
+  const myToken = playbackToken.current;
+
+  try {
+    while (voiceQueue.length > 0 && playbackToken.current === myToken) {
+      const entry = voiceQueue.shift();
+      const vol = Math.max(0, Math.min(100, Number(entry.volume) || 0)) / 100;
+      if (vol <= 0) continue;
+
+      const urls = buildVoiceClipUrls(entry);
+      const effectiveSpeed = entry.forceFast ? 50 : normalizeSpeed(entry.speed);
+
+      if (urls && urls.length > 0) {
+        let failedAtIndex = -1;
+        if (canUseWebAudioFetch()) {
+          try {
+            await playClipsViaWebAudio(urls, vol, myToken);
+          } catch (_) {
+            failedAtIndex = 0;
+          }
+        } else {
+          // file:// standalone fallback via HTMLAudioElement
+          for (let i = 0; i < urls.length; i += 1) {
+            if (playbackToken.current !== myToken) break;
+            try {
+              await playSingleHtmlAudio(urls[i], vol, myToken);
+            } catch (_) {
+              failedAtIndex = i;
+              break;
+            }
+          }
+        }
+
+        // Only speak full fallback if clip 0 failed (never repeat boss name twice!)
+        if (failedAtIndex === 0 && playbackToken.current === myToken && entry.fallbackText) {
+          await speakFallbackPromise(entry.fallbackText, vol, effectiveSpeed, myToken);
+        }
+      } else if (entry.fallbackText) {
+        await speakFallbackPromise(entry.fallbackText, vol, effectiveSpeed, myToken);
+      }
+
+      if (voiceQueue.length > 0 && playbackToken.current === myToken) {
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    }
+  } finally {
+    if (playbackToken.current === myToken) {
+      voicePlaying = false;
+      if (voiceQueue.length > 0) {
+        processVoiceQueue();
+      }
+    }
+  }
+}
+
+export function enqueueBossVoiceBatch(entries, enabled) {
+  if (!enabled || !Array.isArray(entries) || entries.length === 0) return;
+
+  const isSimultaneous = entries.length >= 2 || voicePlaying || voiceQueue.length > 0;
+  if (isSimultaneous) {
+    voiceQueue.forEach((q) => {
+      q.forceFast = true;
+    });
+  }
+
+  for (const e of entries) {
+    voiceQueue.push({
+      bossName: e.bossName || '',
+      gradeRank: Number(e.gradeRank) || 0,
+      minutesLeft: Number(e.minutesLeft) || 0,
+      contentMode: e.contentMode || 'full',
+      speed: normalizeSpeed(e.speed),
+      volume: e.volume ?? 75,
+      fallbackText: e.fallbackText || '',
+      forceFast: Boolean(e.forceFast || isSimultaneous)
+    });
+  }
+
+  sortVoiceQueue();
+  processVoiceQueue();
+}
+
+export function previewVoiceClip({
+  bossName,
+  minutesLeft = 0,
+  contentMode = 'full',
+  speed = 25,
+  volume = 75,
+  fallbackText = ''
+}) {
+  stopVoicePlayback();
+  enqueueBossVoiceBatch(
+    [
+      {
+        bossName,
+        gradeRank: 5,
+        minutesLeft,
+        contentMode,
+        speed,
+        volume,
+        fallbackText,
+        forceFast: false
+      }
+    ],
+    true
+  );
+}
+
+export function speakAlert(text, enabled, volumePercent = 75) {
   const vol = Math.max(0, Math.min(100, Number(volumePercent) || 0)) / 100;
   if (!enabled || vol <= 0 || !('speechSynthesis' in window)) return;
   try {

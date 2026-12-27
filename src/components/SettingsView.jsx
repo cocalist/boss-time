@@ -1,5 +1,5 @@
 import React from 'react';
-import { buildAlertLines, playAlertTone } from '../utils/media';
+import { buildAlertLines, playAlertTone, previewVoiceClip, stopVoicePlayback } from '../utils/media';
 import { MIN } from '../utils/time';
 
 const ALERT_CHIPS = [
@@ -11,10 +11,15 @@ const ALERT_CHIPS = [
 ];
 
 const DELAY_ALERT_OPTIONS = [
-  { min: 30, label: '30분(미만)' },
   { min: 60, label: '1시간(미만)' },
   { min: 120, label: '2시간(미만)' },
   { min: 0, label: 'OFF' }
+];
+
+const VOICE_SPEED_OPTIONS = [
+  { val: 0, label: '느림' },
+  { val: 25, label: '보통' },
+  { val: 50, label: '빠름' }
 ];
 
 export default function SettingsView({
@@ -161,6 +166,33 @@ export default function SettingsView({
         <div className="setting-row">
           <span className="setting-title">음성 알림</span>
           <div className="setting-control">
+            <div className={`seg-group${settings.voice ? '' : ' dimmed'}`}>
+              {VOICE_SPEED_OPTIONS.map((sp) => (
+                <button
+                  key={sp.val}
+                  type="button"
+                  className={`seg-btn${(settings.voiceSpeed ?? 25) === sp.val ? ' active' : ''}`}
+                  onClick={() => {
+                    onUpdateSettings({ voiceSpeed: sp.val });
+                    if (settings.voice) {
+                      previewVoiceClip({
+                        bossName: previewTarget.name,
+                        minutesLeft: previewMin,
+                        contentMode: settings.alertContent,
+                        speed: sp.val,
+                        volume: settings.voiceVolume,
+                        fallbackText:
+                          previewMin === 0
+                            ? `${previewTarget.name}, 등장했습니다.`
+                            : `${previewTarget.name}, 등장시간 ${previewMin}분 남았습니다.`
+                      });
+                    }
+                  }}
+                >
+                  {sp.label}
+                </button>
+              ))}
+            </div>
             <div className={`vol-control${settings.voice ? '' : ' dimmed'}`}>
               <input
                 className="vol-slider"
@@ -169,6 +201,22 @@ export default function SettingsView({
                 max="100"
                 value={settings.voiceVolume}
                 onChange={(e) => onUpdateSettings({ voiceVolume: Number(e.target.value) })}
+                onPointerUp={(e) => {
+                  const volVal = Number(e.currentTarget.value);
+                  if (settings.voice) {
+                    previewVoiceClip({
+                      bossName: previewTarget.name,
+                      minutesLeft: previewMin,
+                      contentMode: settings.alertContent,
+                      speed: settings.voiceSpeed ?? 25,
+                      volume: volVal,
+                      fallbackText:
+                        previewMin === 0
+                          ? `${previewTarget.name}, 등장했습니다.`
+                          : `${previewTarget.name}, 등장시간 ${previewMin}분 남았습니다.`
+                    });
+                  }
+                }}
               />
               <span className="vol-num tabular">{settings.voiceVolume}</span>
             </div>
@@ -176,7 +224,25 @@ export default function SettingsView({
               <input
                 type="checkbox"
                 checked={settings.voice}
-                onChange={(e) => onUpdateSettings({ voice: e.target.checked })}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  onUpdateSettings({ voice: checked });
+                  if (!checked) {
+                    stopVoicePlayback();
+                  } else {
+                    previewVoiceClip({
+                      bossName: previewTarget.name,
+                      minutesLeft: previewMin,
+                      contentMode: settings.alertContent,
+                      speed: settings.voiceSpeed ?? 25,
+                      volume: settings.voiceVolume,
+                      fallbackText:
+                        previewMin === 0
+                          ? `${previewTarget.name}, 등장했습니다.`
+                          : `${previewTarget.name}, 등장시간 ${previewMin}분 남았습니다.`
+                    });
+                  }
+                }}
               />
               <span className="toggle-track" />
             </label>

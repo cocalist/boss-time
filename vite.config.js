@@ -58,6 +58,61 @@ function loadPlayncApiKey() {
 const HISTORY_DAYS = 31;
 const HISTORY_FILE = path.resolve(process.cwd(), 'data', 'price-history-31d.json');
 const CATALOG_FILE = path.resolve(process.cwd(), 'src', 'data', 'itemsCatalog.json');
+const TTS_DIRS = {
+  name: {
+    0: path.resolve(process.cwd(), 'BOSS NAME TTS_0_10'),
+    25: path.resolve(process.cwd(), 'BOSS NAME TTS_25_10'),
+    50: path.resolve(process.cwd(), 'BOSS NAME TTS_50_10')
+  },
+  appear: {
+    0: path.resolve(process.cwd(), 'BOSS APPEAR_0_10'),
+    25: path.resolve(process.cwd(), 'BOSS APPEAR_25_10'),
+    50: path.resolve(process.cwd(), 'BOSS APPEAR_50_10')
+  }
+};
+
+const ttsKeyIndexCache = new Map();
+
+function normalizeTtsKeyServer(str) {
+  return String(str || '')
+    .replace(/[_\s]+/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function getTtsKeyMap(kind, speed) {
+  const dir = TTS_DIRS[kind]?.[speed];
+  if (!dir || !fs.existsSync(dir)) return new Map();
+
+  const cacheKey = `${kind}_${speed}`;
+  const mtimeMs = fs.statSync(dir).mtimeMs;
+  const cached = ttsKeyIndexCache.get(cacheKey);
+  if (cached && cached.mtimeMs === mtimeMs) {
+    return cached.map;
+  }
+
+  const map = new Map();
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => /\.mp3$/i.test(f))
+    .sort((a, b) => a.localeCompare(b, 'ko'));
+
+  for (const file of files) {
+    const base = file.replace(/\.mp3$/i, '');
+    const isDup = /_\d+$/.test(base) && !/\+10$/.test(base);
+    const cleaned = base
+      .replace(/^\d+_/, '')
+      .replace(/_\+(?:0|25|50)_\+10(?:_\d+)?$/, '');
+    const key = normalizeTtsKeyServer(cleaned);
+    if (!key) continue;
+    if (!map.has(key) || (!isDup && /_\d+\.mp3$/i.test(map.get(key)))) {
+      map.set(key, file);
+    }
+  }
+
+  ttsKeyIndexCache.set(cacheKey, { mtimeMs, map });
+  return map;
+}
 
 function getLocalDateISO(ts = Date.now()) {
   const d = new Date(ts);
@@ -268,6 +323,82 @@ function playncLivePriceProxy() {
 
   const attachMiddleware = (middlewares) => {
     start3hHeroicLegendSync();
+
+    middlewares.use('/api/tts/', (req, res) => {
+      const cleanPath = (req.url || '').split('?')[0];
+
+      // Dynamic prefix-independent lookup: /api/tts/by-key/:kind/:speed/:normalizedKey
+      const byKeyMatch = cleanPath.match(/^\/?by-key\/(name|appear)\/(0|25|50)\/(.+)$/);
+      if (byKeyMatch) {
+        const [, kind, speed, rawKey] = byKeyMatch;
+        let decodedKey = '';
+        try {
+          decodedKey = decodeURIComponent(rawKey);
+        } catch (_) {
+          res.statusCode = 400;
+          res.end('Bad key');
+          return;
+        }
+        const keyMap = getTtsKeyMap(kind, speed);
+        const filename = keyMap.get(normalizeTtsKeyServer(decodedKey));
+        const baseDir = TTS_DIRS[kind]?.[speed];
+        if (!filename || !baseDir) {
+          res.statusCode = 404;
+          res.end('Not found');
+          return;
+        }
+        const fullPath = path.join(baseDir, filename);
+        if (!fs.existsSync(fullPath)) {
+          res.statusCode = 404;
+          res.end('Not found');
+          return;
+        }
+        const stat = fs.statSync(fullPath);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Length', stat.size);
+        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('Cache-Control', 'no-cache');
+        fs.createReadStream(fullPath).pipe(res);
+        return;
+      }
+
+      const match = cleanPath.match(/^\/?(name|appear)\/(0|25|50)\/(.+)$/);
+      if (!match) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const [, kind, speed, rawFile] = match;
+      let decoded = '';
+      try {
+        decoded = decodeURIComponent(rawFile);
+      } catch (_) {
+        res.statusCode = 400;
+        res.end('Bad filename');
+        return;
+      }
+      const safeName = path.basename(decoded);
+      const baseDir = TTS_DIRS[kind]?.[speed];
+      if (!baseDir || !/\.mp3$/i.test(safeName)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const fullPath = path.join(baseDir, safeName);
+      if (!fs.existsSync(fullPath)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const stat = fs.statSync(fullPath);
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Length', stat.size);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'no-cache');
+      fs.createReadStream(fullPath).pipe(res);
+    });
 
     middlewares.use('/api/history-status', (_req, res) => {
       const store = getStore();
