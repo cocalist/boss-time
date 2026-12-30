@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GRADE_META, getItemIconUrls, searchItems } from '../data/catalog';
+import { useT } from '../i18n/translations';
 import {
   MIN,
   formatHMS,
@@ -8,10 +9,11 @@ import {
   normalizeHHMM,
   parseDirectTimeToMs
 } from '../utils/time';
+import AutocompletePortal from './AutocompletePortal';
 import DoubleClickField from './DoubleClickField';
 import HoldWaterButton from './HoldWaterButton';
 import ItemArt from './ItemArt';
-import PresenceTicker from './PresenceTicker';
+import { ServerEmblemIcon } from './ServerSelectModal';
 import SlashFxPortal from './SlashFxPortal';
 
 function getRegisteredItemCount(boss) {
@@ -20,9 +22,14 @@ function getRegisteredItemCount(boss) {
 
 function BossCard({
   boss,
+  staggerIndex = 0,
   nowMs,
+  lang = 'ko',
+  selectedServer = null,
   isJustAbsorbed = false,
   isDissolving = false,
+  isFilterMatch = false,
+  isFilterDim = false,
   onToggleExpand,
   onToggleMute,
   onUpdateRegion,
@@ -35,6 +42,7 @@ function BossCard({
   onDeleteItem,
   onInteraction
 }) {
+  const t = useT(lang);
   const [directVal, setDirectVal] = useState('');
   const [slashFx, setSlashFx] = useState(null);
   const [zzzAnim, setZzzAnim] = useState(0);
@@ -151,11 +159,28 @@ function BossCard({
     return () => clearTimeout(t);
   }, [boss.autoMissedAt, scheduleActionDim]);
 
-  const commitDirect = () => {
+  const commitDirect = (asCut = false) => {
     if (!directVal.trim()) return;
     const ms = parseDirectTimeToMs(directVal);
     if (ms !== null) {
-      onDirectTime(boss.id, ms);
+      if (asCut) {
+        pendingDimModeRef.current = 'cut';
+        clearDimTimer();
+        onDirectTime(boss.id, ms, true);
+        if (nameWrapRef.current) {
+          const rect = nameWrapRef.current.getBoundingClientRect();
+          setSlashFx({
+            id: Date.now(),
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2
+          });
+          scheduleActionDim(920);
+        } else {
+          scheduleActionDim(760);
+        }
+      } else {
+        onDirectTime(boss.id, ms, false);
+      }
       setDirectVal('');
     }
   };
@@ -173,7 +198,8 @@ function BossCard({
 
   return (
     <div
-      className={`boss-card-shell${isDissolving ? ' is-dissolving' : ''}${boss.muted ? ' is-muted-boss' : ''}`}
+      className={`boss-card-shell boss-card-stagger${isDissolving ? ' is-dissolving' : ''}${boss.muted ? ' is-muted-boss' : ''}`}
+      style={{ '--stagger-idx': staggerIndex }}
       data-boss-id={boss.id}
     >
       <button
@@ -249,7 +275,7 @@ function BossCard({
       </button>
 
       <div
-        className={`boss-card${boss.expanded ? ' expanded' : ''}${boss.isWorldBoss ? ' is-world-boss' : ''}${actionDimmed ? ' action-dimmed' : ''}${isJustAbsorbed ? ' boss-card-absorbed' : ''}`}
+        className={`boss-card${boss.expanded ? ' expanded' : ''}${boss.isWorldBoss ? ' is-world-boss' : ''}${actionDimmed ? ' action-dimmed' : ''}${isJustAbsorbed ? ' boss-card-absorbed' : ''}${isFilterMatch ? ' is-filter-match' : ''}${isFilterDim ? ' is-filter-dim' : ''}`}
         data-category={bossCategory}
       >
       <div className="boss-row">
@@ -289,6 +315,11 @@ function BossCard({
             </span>
             <SlashFxPortal fx={slashFx} onDone={handleSlashDone} />
             <span className="spawn-prob tabular">{boss.prob}%</span>
+            {bossCategory === 'event' && boss.eventEndDate && (
+              <span className="event-date-tag tabular" title={`${boss.eventStartDate || ''} ~ ${boss.eventEndDate}`}>
+                ~{boss.eventEndDate.slice(5)}
+              </span>
+            )}
             {regCount > 0 && <span className="item-count-badge tabular">{regCount}</span>}
           </div>
 
@@ -300,20 +331,20 @@ function BossCard({
 
         <div className="action-group">
           <button
-            className="btn btn-cut"
+            className={`btn btn-cut${boss.actionLocked && boss.lastAction === 'cut' ? ' is-selected-action' : ''}`}
             type="button"
             disabled={boss.actionLocked}
             onClick={handleCutClick}
           >
-            컷
+            <span>{t.cut}</span>
           </button>
           <button
-            className="btn btn-miss"
+            className={`btn btn-miss${boss.actionLocked && boss.lastAction === 'miss' ? ' is-selected-action' : ''}`}
             type="button"
             disabled={boss.actionLocked}
             onClick={handleMissClick}
           >
-            멍
+            <span>{t.miss}</span>
             {boss.missCount > 0 && <span className="miss-count tabular">{boss.missCount}</span>}
           </button>
         </div>
@@ -323,7 +354,7 @@ function BossCard({
             className="direct-time-input tabular"
             type="text"
             maxLength={8}
-            placeholder="시간 직접입력"
+            placeholder={t.directTimePlaceholder}
             value={directVal}
             onChange={(e) => {
               onInteraction();
@@ -331,11 +362,12 @@ function BossCard({
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
-                commitDirect();
+                e.preventDefault();
+                commitDirect(true);
                 e.currentTarget.blur();
               }
             }}
-            onBlur={commitDirect}
+            onBlur={() => commitDirect(false)}
           />
         </div>
       </div>
@@ -346,7 +378,7 @@ function BossCard({
             {boss.items.map((it) => (
               <div className="drawer-item-row" key={it.id}>
                 <div className="item-thumb-sm">
-                  <ItemArt itemName={it.name} size={54} />
+                  <ItemArt itemName={it.name} size={54} selectedServer={selectedServer} />
                 </div>
 
                 <div className="drawer-field">
@@ -408,7 +440,7 @@ function BossCard({
             {/* Blank row to add another drop item */}
             <div className="drawer-item-row">
               <div className="item-thumb-sm">
-                <ItemArt itemName={draft.name} size={54} />
+                <ItemArt itemName={draft.name} size={54} selectedServer={selectedServer} />
               </div>
 
               <div className="drawer-field">
@@ -480,19 +512,123 @@ function BossCard({
   );
 }
 
+function ScheduleBossFilter({ bosses = [], value, onChange, lang = 'ko' }) {
+  const t = useT(lang);
+  const [open, setOpen] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [anchorRect, setAnchorRect] = useState(null);
+  const wrapRef = useRef(null);
+
+  const items = useMemo(() => {
+    if (!open) return [];
+    const q = (value || '').trim().toLowerCase();
+    const seen = new Set();
+    const out = [];
+    for (const b of bosses) {
+      if (!b.name || seen.has(b.name)) continue;
+      if (q && !b.name.toLowerCase().includes(q)) continue;
+      seen.add(b.name);
+      out.push({
+        label: b.name,
+        color: (GRADE_META[b.grade] || GRADE_META.heroic).color
+      });
+    }
+    return out.sort((a, b) => a.label.localeCompare(b.label, 'ko')).slice(0, 30);
+  }, [open, value, bosses]);
+
+  const close = useCallback(() => setOpen(false), []);
+
+  const openPortal = () => {
+    if (wrapRef.current) setAnchorRect(wrapRef.current.getBoundingClientRect());
+    setIdx(0);
+    setOpen(true);
+  };
+
+  const commit = (chosen) => {
+    onChange(chosen);
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <div className="filter-field sched-boss-filter" ref={wrapRef}>
+        <span className="filter-field-label">{t.bossFilterLabel}</span>
+        <input
+          type="text"
+          value={value}
+          placeholder={t.bossFilterPlaceholder}
+          autoComplete="off"
+          onFocus={openPortal}
+          onChange={(e) => {
+            onChange(e.target.value);
+            openPortal();
+          }}
+          onKeyDown={(e) => {
+            const hasList = open && items.length > 0;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (!open) openPortal();
+              else if (items.length > 0) setIdx((p) => (p + 1) % items.length);
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!open) openPortal();
+              else if (items.length > 0) setIdx((p) => (p - 1 + items.length) % items.length);
+            } else if ((e.key === 'Tab' || e.key === 'Enter') && hasList) {
+              e.preventDefault();
+              const chosen = items[idx] || items[0];
+              if (chosen) commit(chosen.label);
+            } else if (e.key === 'Escape') {
+              setOpen(false);
+            }
+          }}
+          onBlur={() => setTimeout(() => setOpen(false), 130)}
+        />
+        {value && (
+          <button
+            type="button"
+            className="sched-filter-clear"
+            aria-label={t.reset}
+            onClick={() => onChange('')}
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      <AutocompletePortal
+        open={open}
+        anchorRect={anchorRect}
+        items={items}
+        selectedIdx={idx}
+        onSelect={commit}
+        onClose={close}
+      />
+    </>
+  );
+}
+
 export function ServerOpenBar({
+  lang = 'ko',
   serverOpenTime,
   onChangeServerTime,
   onResetAll,
   showWorldBosses,
   onToggleWorldBosses,
-  presenceUsers
+  bossFilter = '',
+  onChangeBossFilter,
+  filterBossPool = [],
+  primaryServer,
+  extraServers = [],
+  activeServerId = 'primary',
+  onSelectServer,
+  onOpenServerModal
 }) {
+  const t = useT(lang);
   return (
     <div className="server-bar">
       <div className="subbar-inner">
         <div className="server-open-group">
-          <span className="server-label">서버 오픈 시간</span>
+          <span className="server-label">{t.serverOpenTime}</span>
           <DoubleClickField
             className="server-time-box"
             tabular
@@ -509,7 +645,7 @@ export function ServerOpenBar({
             title="5초간 유지 시 초기화"
             onComplete={onResetAll}
           >
-            초기화
+            {t.reset}
           </HoldWaterButton>
           <button
             type="button"
@@ -521,11 +657,60 @@ export function ServerOpenBar({
             }
             onClick={onToggleWorldBosses}
           >
-            월드 보스
+            {t.worldBoss}
+          </button>
+
+          <ScheduleBossFilter
+            bosses={filterBossPool}
+            value={bossFilter}
+            onChange={onChangeBossFilter}
+            lang={lang}
+          />
+        </div>
+      </div>
+
+      {/* Item #7: Main server (바츠 1) + purchased extra server buttons + add trigger on dedicated second row */}
+      <div className="subbar-inner server-extra-row">
+        <div className="server-extra-btn-strip">
+          <button
+            type="button"
+            className={`btn btn-server-main${activeServerId === 'primary' ? ' active' : ''}`}
+            title={t.serverSelectTitle}
+            onClick={() => {
+              if (activeServerId !== 'primary') onSelectServer?.('primary');
+              else onOpenServerModal?.();
+            }}
+            onDoubleClick={() => onOpenServerModal?.()}
+          >
+            <ServerEmblemIcon emblem={primaryServer?.emblem || 'house'} size={14} />
+            <span>
+              {primaryServer?.world || '바츠'} {primaryServer?.num || 1}
+            </span>
+          </button>
+          {extraServers.map((srv) => (
+            <button
+              key={srv.id}
+              type="button"
+              className={`btn btn-server-extra${activeServerId === srv.id ? ' active' : ''}`}
+              title={`${srv.world} ${srv.num}`}
+              onClick={() => onSelectServer?.(srv.id)}
+            >
+              <ServerEmblemIcon emblem={srv.emblem} size={14} />
+              <span>
+                {srv.world} {srv.num}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="btn btn-server-gear"
+            title={t.serverSelectTitle}
+            aria-label={t.serverSelectTitle}
+            onClick={() => onOpenServerModal?.()}
+          >
+            +
           </button>
         </div>
-
-        <PresenceTicker users={presenceUsers} />
       </div>
     </div>
   );
@@ -535,6 +720,10 @@ export default function ScheduleView({
   bosses,
   dissolvingIds,
   nowMs,
+  lang = 'ko',
+  selectedServer = null,
+  activeServerId = 'primary',
+  bossFilter = '',
   paneRef,
   onToggleExpand,
   onToggleMute,
@@ -626,29 +815,53 @@ export default function ScheduleView({
     };
   }, []);
 
+  const filterQuery = (bossFilter || '').trim().toLowerCase();
+
+  // Smoothly scroll the first highlighted boss card into view when boss filter changes
+  useEffect(() => {
+    if (!filterQuery) return;
+    const firstMatch = bosses.find((b) => (b.name || '').toLowerCase().includes(filterQuery));
+    if (!firstMatch) return;
+    const el = document.querySelector(`[data-boss-id="${firstMatch.id}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [filterQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className="content-wrap schedule-wrap">
       <div className="card-list" id="scheduleList">
-        {bosses.map((boss) => (
-          <BossCard
-            key={boss.id}
-            boss={boss}
-            nowMs={nowMs}
-            isJustAbsorbed={boss.id === justAbsorbedId}
-            isDissolving={Boolean(dissolvingIds?.has(boss.id))}
-            onToggleExpand={onToggleExpand}
-            onToggleMute={onToggleMute}
-            onUpdateRegion={onUpdateRegion}
-            onCut={onCut}
-            onMiss={onMiss}
-            onDirectTime={onDirectTime}
-            onOpenGear={onOpenGear}
-            onUpdateItem={onUpdateItem}
-            onAddDraftItem={onAddDraftItem}
-            onDeleteItem={onDeleteItem}
-            onInteraction={onInteraction}
-          />
-        ))}
+        {bosses.map((boss, idx) => {
+          const isMatch = Boolean(
+            filterQuery && (boss.name || '').toLowerCase().includes(filterQuery)
+          );
+          const isDim = Boolean(filterQuery && !isMatch);
+          return (
+            <BossCard
+              key={`${activeServerId}_${boss.id}`}
+              boss={boss}
+              staggerIndex={Math.min(idx, 24)}
+              nowMs={nowMs}
+              lang={lang}
+              selectedServer={selectedServer}
+              isJustAbsorbed={boss.id === justAbsorbedId}
+              isDissolving={Boolean(dissolvingIds?.has(boss.id))}
+              isFilterMatch={isMatch}
+              isFilterDim={isDim}
+              onToggleExpand={onToggleExpand}
+              onToggleMute={onToggleMute}
+              onUpdateRegion={onUpdateRegion}
+              onCut={onCut}
+              onMiss={onMiss}
+              onDirectTime={onDirectTime}
+              onOpenGear={onOpenGear}
+              onUpdateItem={onUpdateItem}
+              onAddDraftItem={onAddDraftItem}
+              onDeleteItem={onDeleteItem}
+              onInteraction={onInteraction}
+            />
+          );
+        })}
       </div>
 
       <div

@@ -1,35 +1,77 @@
-import React, { useEffect, useState } from 'react';
-import { minutesToHHMM, normalizeDurationHHMM } from '../utils/time';
+import React, { useEffect, useRef, useState } from 'react';
+import { useT } from '../i18n/translations';
+import {
+  formatDateISO,
+  minutesToHHMM,
+  normalizeDurationHHMM,
+  parseFixedTimesList
+} from '../utils/time';
+
+const WEEKDAYS = [
+  { day: 1, ko: '월', en: 'Mon' },
+  { day: 2, ko: '화', en: 'Tue' },
+  { day: 3, ko: '수', en: 'Wed' },
+  { day: 4, ko: '목', en: 'Thu' },
+  { day: 5, ko: '금', en: 'Fri' },
+  { day: 6, ko: '토', en: 'Sat' },
+  { day: 0, ko: '일', en: 'Sun' }
+];
 
 const GRADES = [
-  { value: 'mythic', label: '신화', varName: 'var(--grade-mythic)' },
-  { value: 'legend', label: '전설', varName: 'var(--grade-legend)' },
-  { value: 'heroic', label: '영웅', varName: 'var(--grade-heroic)' },
-  { value: 'rare', label: '희귀', varName: 'var(--grade-rare)' }
+  { value: 'mythic', labelKo: '신화', labelEn: 'Mythic', varName: 'var(--grade-mythic)' },
+  { value: 'legend', labelKo: '전설', labelEn: 'Legend', varName: 'var(--grade-legend)' },
+  { value: 'heroic', labelKo: '영웅', labelEn: 'Heroic', varName: 'var(--grade-heroic)' },
+  { value: 'rare', labelKo: '희귀', labelEn: 'Rare', varName: 'var(--grade-rare)' }
 ];
 
 const CATEGORIES = [
-  { value: 'mainland', label: '본토', color: '#94A3B8' },
-  { value: 'world', label: '월드', color: '#CBD5E1' },
-  { value: 'regular', label: '정기', color: '#7DD3FC' },
-  { value: 'event', label: '이벤트', color: '#7DD3FC' },
-  { value: 'rift', label: '균열', color: '#FCD34D' }
+  { value: 'mainland', labelKey: 'catMainland', color: '#94A3B8' },
+  { value: 'world', labelKey: 'catWorld', color: '#CBD5E1' },
+  { value: 'regular', labelKey: 'catRegular', color: '#7DD3FC' },
+  { value: 'event', labelKey: 'catEvent', color: '#7DD3FC' },
+  { value: 'rift', labelKey: 'catRift', color: '#FCD34D' }
 ];
 
-export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }) {
+export default function BossSettingsModal({
+  boss,
+  lang = 'ko',
+  onConfirm,
+  onDelete,
+  onClose
+}) {
+  const t = useT(lang);
   const [name, setName] = useState('');
   const [prob, setProb] = useState('100');
   const [grade, setGrade] = useState('heroic');
   const [category, setCategory] = useState('mainland');
+  const [eventStartDate, setEventStartDate] = useState('');
+  const [eventEndDate, setEventEndDate] = useState('');
+  const [fixedTimes, setFixedTimes] = useState('');
+  const [fixedDays, setFixedDays] = useState([]);
   const [initialDelay, setInitialDelay] = useState('00:00');
   const [respawnTime, setRespawnTime] = useState('04:00');
 
+  const isFixedTimeCategory =
+    category === 'regular' || category === 'event' || category === 'rift';
+
+  const startDateRef = useRef(null);
+  const endDateRef = useRef(null);
+
   useEffect(() => {
     if (!boss) return;
+    const todayIso = formatDateISO(Date.now());
+    const twoWeeksIso = formatDateISO(Date.now() + 14 * 86400 * 1000);
     setName(boss.name);
     setProb(String(boss.prob));
     setGrade(boss.isGradeUnset ? '' : boss.grade || 'heroic');
-    setCategory(boss.category || (boss.isWorldBoss ? 'world' : 'mainland'));
+    const cat = boss.category || (boss.isWorldBoss ? 'world' : 'mainland');
+    setCategory(cat);
+    setEventStartDate(boss.eventStartDate || todayIso);
+    setEventEndDate(boss.eventEndDate || twoWeeksIso);
+    setFixedTimes(
+      boss.fixedSpawnTimes || (cat === 'regular' ? '12:00, 20:00' : cat === 'rift' ? '21:00' : '')
+    );
+    setFixedDays(Array.isArray(boss.fixedSpawnDays) ? boss.fixedSpawnDays : []);
     setInitialDelay(minutesToHHMM(boss.initialDelayMin));
     setRespawnTime(minutesToHHMM(boss.respawnMin));
   }, [boss]);
@@ -43,9 +85,27 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
     return () => document.removeEventListener('keydown', onKey);
   }, [boss, onClose]);
 
+  const openPicker = (ref) => {
+    if (!ref.current) return;
+    if (typeof ref.current.showPicker === 'function') {
+      try {
+        ref.current.showPicker();
+        return;
+      } catch (_) {}
+    }
+    ref.current.click();
+  };
+
+  const toggleWeekday = (dayVal) => {
+    setFixedDays((prev) =>
+      prev.includes(dayVal) ? prev.filter((d) => d !== dayVal) : [...prev, dayVal]
+    );
+  };
+
   const handleConfirm = () => {
     if (!boss) return;
     const parsedProb = parseInt(prob, 10);
+    const cleanedFixed = isFixedTimeCategory ? parseFixedTimesList(fixedTimes).join(', ') : '';
     onConfirm(boss.id, {
       name: name.trim() || boss.name,
       prob: Number.isNaN(parsedProb) ? 100 : Math.min(100, Math.max(1, parsedProb)),
@@ -53,6 +113,10 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
       isGradeUnset: !grade,
       category,
       isWorldBoss: category === 'world',
+      eventStartDate: category === 'event' ? eventStartDate : '',
+      eventEndDate: category === 'event' ? eventEndDate : '',
+      fixedSpawnTimes: cleanedFixed,
+      fixedSpawnDays: category === 'rift' ? fixedDays : [],
       initialDelayMin: normalizeDurationHHMM(initialDelay, boss.initialDelayMin),
       respawnMin: Math.max(1, normalizeDurationHHMM(respawnTime, boss.respawnMin))
     });
@@ -67,24 +131,28 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
     >
       <div className="modal-glass" role="dialog" aria-modal="true">
         <div className="modal-header">
-          <span className="modal-title">보스 설정</span>
+          <span className="modal-title">{t.bossSettings}</span>
         </div>
 
         <div className="modal-form">
           <div className="modal-row-2">
             <div className="modal-field">
-              <label className="field-label" htmlFor="mBossName">보스 이름</label>
+              <label className="field-label" htmlFor="mBossName">
+                {t.bossName}
+              </label>
               <input
                 className="modal-input"
                 id="mBossName"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="보스명"
+                placeholder={t.bossName}
               />
             </div>
             <div className="modal-field">
-              <label className="field-label" htmlFor="mBossProb">젠 확률 (%)</label>
+              <label className="field-label" htmlFor="mBossProb">
+                {t.spawnProb}
+              </label>
               <input
                 className="modal-input tabular"
                 id="mBossProb"
@@ -99,7 +167,7 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
           </div>
 
           <div className="modal-field">
-            <span className="field-label">보스 카테고리</span>
+            <span className="field-label">{t.bossCategory}</span>
             <div className="category-radios">
               {CATEGORIES.map((c) => (
                 <label
@@ -116,18 +184,125 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
                   />
                   <span className="grade-radio-pill category-radio-pill">
                     <span className="cat-dot" style={{ background: c.color }} />
-                    {c.label}
+                    {t[c.labelKey]}
                   </span>
                 </label>
               ))}
             </div>
           </div>
 
+          {isFixedTimeCategory && (
+            <div className="modal-field fixed-spawn-field">
+              <label className="field-label" htmlFor="mFixedTimes">
+                {lang === 'en' ? 'Fixed Spawn Time (HH:MM)' : '정해진 등장시간 (HH:MM, 쉼표 구분)'}
+              </label>
+              <input
+                className="modal-input tabular"
+                id="mFixedTimes"
+                type="text"
+                value={fixedTimes}
+                onChange={(e) => setFixedTimes(e.target.value)}
+                onBlur={() => {
+                  const list = parseFixedTimesList(fixedTimes);
+                  if (list.length > 0) setFixedTimes(list.join(', '));
+                }}
+                placeholder="12:00, 20:00"
+              />
+              {category === 'rift' && (
+                <div className="weekday-chip-row">
+                  {WEEKDAYS.map((w) => (
+                    <button
+                      key={w.day}
+                      type="button"
+                      className={`weekday-chip${fixedDays.includes(w.day) ? ' active' : ''}`}
+                      onClick={() => toggleWeekday(w.day)}
+                    >
+                      {lang === 'en' ? w.en : w.ko}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {category === 'event' && (
+            <div className="modal-field event-period-field">
+              <span className="field-label">{t.eventPeriod}</span>
+              <div className="event-date-range">
+                <button
+                  type="button"
+                  className="date-picker-btn event-date-btn"
+                  onClick={() => openPicker(startDateRef)}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <span className="tabular">{eventStartDate || 'YYYY-MM-DD'}</span>
+                  <input
+                    ref={startDateRef}
+                    className="date-native-hidden"
+                    type="date"
+                    tabIndex={-1}
+                    value={eventStartDate}
+                    onChange={(e) => setEventStartDate(e.target.value)}
+                  />
+                </button>
+                <span className="event-date-tilde">~</span>
+                <button
+                  type="button"
+                  className="date-picker-btn event-date-btn"
+                  onClick={() => openPicker(endDateRef)}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <span className="tabular">{eventEndDate || 'YYYY-MM-DD'}</span>
+                  <input
+                    ref={endDateRef}
+                    className="date-native-hidden"
+                    type="date"
+                    tabIndex={-1}
+                    value={eventEndDate}
+                    onChange={(e) => setEventEndDate(e.target.value)}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="modal-field">
-            <span className="field-label">보스 등급</span>
+            <span className="field-label">{t.bossGrade}</span>
             <div className="grade-radios">
               {GRADES.map((g) => (
-                <label key={g.value} className="grade-radio-label" style={{ '--radio-color': g.varName }}>
+                <label
+                  key={g.value}
+                  className="grade-radio-label"
+                  style={{ '--radio-color': g.varName }}
+                >
                   <input
                     type="radio"
                     name="mGrade"
@@ -137,7 +312,7 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
                   />
                   <span className="grade-radio-pill">
                     <span className="grade-dot" data-grade={g.value} />
-                    {g.label}
+                    {lang === 'en' ? g.labelEn : g.labelKo}
                   </span>
                 </label>
               ))}
@@ -146,7 +321,9 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
 
           <div className="modal-row-2">
             <div className="modal-field">
-              <label className="field-label" htmlFor="mInitialDelay">최초 등장시간 (HH:MM)</label>
+              <label className="field-label" htmlFor="mInitialDelay">
+                {t.initialDelay}
+              </label>
               <input
                 className="modal-input tabular"
                 id="mInitialDelay"
@@ -159,7 +336,9 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
               />
             </div>
             <div className="modal-field">
-              <label className="field-label" htmlFor="mRespawnTime">등장 주기 (HH:MM)</label>
+              <label className="field-label" htmlFor="mRespawnTime">
+                {t.respawnCycle}
+              </label>
               <input
                 className="modal-input tabular"
                 id="mRespawnTime"
@@ -167,7 +346,9 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
                 maxLength={5}
                 value={respawnTime}
                 onChange={(e) => setRespawnTime(e.target.value)}
-                onBlur={() => setRespawnTime(minutesToHHMM(Math.max(1, normalizeDurationHHMM(respawnTime, 240))))}
+                onBlur={() =>
+                  setRespawnTime(minutesToHHMM(Math.max(1, normalizeDurationHHMM(respawnTime, 240))))
+                }
                 placeholder="04:00"
               />
             </div>
@@ -180,14 +361,14 @@ export default function BossSettingsModal({ boss, onConfirm, onDelete, onClose }
             type="button"
             onClick={() => boss && onDelete(boss.id)}
           >
-            삭제
+            {t.delete}
           </button>
           <div className="modal-actions-right">
             <button className="btn" type="button" style={{ height: '32px' }} onClick={onClose}>
-              취소
+              {t.cancel}
             </button>
             <button className="btn btn-primary" type="button" onClick={handleConfirm}>
-              확인
+              {t.confirm}
             </button>
           </div>
         </div>

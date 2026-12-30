@@ -91,3 +91,59 @@ export function formatNumber(val) {
   const n = Number(String(val || '').replace(/[^\d]/g, ''));
   return n ? n.toLocaleString('ko-KR') : '';
 }
+
+export function formatDotDateTime(ms) {
+  const d = new Date(ms);
+  const dateStr = `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return `${dateStr}  ${timeStr}`;
+}
+
+// Daily reset boundary at AM 05:00 local time
+export function getGachaCycleKey(nowMs = Date.now()) {
+  const shifted = new Date(nowMs - 5 * 3600 * 1000);
+  return `${shifted.getFullYear()}-${pad(shifted.getMonth() + 1)}-${pad(shifted.getDate())}`;
+}
+
+// Milliseconds remaining until the next daily AM 05:00 reset
+export function getMsUntilNextGachaReset(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5, 0, 0, 0);
+  if (next.getTime() <= nowMs) {
+    next.setDate(next.getDate() + 1);
+  }
+  return Math.max(0, next.getTime() - nowMs);
+}
+
+export function parseFixedTimesList(raw) {
+  const tokens = String(raw || '')
+    .split(/[,\s/]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out = [];
+  for (const tok of tokens) {
+    const norm = normalizeHHMM(tok, '');
+    if (norm && !out.includes(norm)) out.push(norm);
+  }
+  return out.sort();
+}
+
+// Computes the nearest future spawn timestamp from fixed HH:MM schedule (and optional weekday list 0..6)
+export function computeNextFixedSpawnAt(rawTimes, fixedDays = [], nowMs = Date.now()) {
+  const times = parseFixedTimesList(rawTimes);
+  if (times.length === 0) return null;
+  const allowedDays =
+    Array.isArray(fixedDays) && fixedDays.length > 0 ? new Set(fixedDays.map(Number)) : null;
+
+  const base = new Date(nowMs);
+  for (let dayOffset = 0; dayOffset <= 7; dayOffset += 1) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, 0, 0, 0, 0);
+    if (allowedDays && !allowedDays.has(d.getDay())) continue;
+    for (const hhmm of times) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const cand = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0).getTime();
+      if (cand > nowMs) return cand;
+    }
+  }
+  return null;
+}

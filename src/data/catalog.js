@@ -5,13 +5,47 @@ export const CDN_ICON_PREFIX =
   'https://assets.playnccdn.com/gamedata/powerbook/l2m/icon/Icon_128/Item/';
 
 export const GRADE_META = {
-  mythic: { label: '신화', color: '#EAB308', bg: '#2B220B', rank: 6 },
-  legend: { label: '전설', color: '#A855F7', bg: '#221330', rank: 5 },
-  heroic: { label: '영웅', color: '#EF4444', bg: '#2B1215', rank: 4 },
-  rare: { label: '희귀', color: '#3B82F6', bg: '#101D33', rank: 3 },
-  uncommon: { label: '고급', color: '#22C55E', bg: '#0E261A', rank: 2 },
-  common: { label: '일반', color: '#94A3B8', bg: '#1E2430', rank: 1 }
+  unique: { label: '유일', labelEn: 'Unique', color: '#F472B6', bg: '#2F1026', rank: 7 },
+  mythic: { label: '신화', labelEn: 'Mythic', color: '#EAB308', bg: '#2B220B', rank: 6 },
+  legend: { label: '전설', labelEn: 'Legend', color: '#A855F7', bg: '#221330', rank: 5 },
+  heroic: { label: '영웅', labelEn: 'Heroic', color: '#EF4444', bg: '#2B1215', rank: 4 },
+  rare: { label: '희귀', labelEn: 'Rare', color: '#3B82F6', bg: '#101D33', rank: 3 },
+  uncommon: { label: '고급', labelEn: 'Uncommon', color: '#22C55E', bg: '#0E261A', rank: 2 },
+  common: { label: '일반', labelEn: 'Common', color: '#94A3B8', bg: '#1E2430', rank: 1 }
 };
+
+export const LINEAGE_WORLDS = [
+  '바츠',
+  '지그하르트',
+  '카인',
+  '리오나',
+  '에리카',
+  '거스틴',
+  '디온',
+  '기란',
+  '아리아',
+  '드비안느',
+  '테온',
+  '프란츠',
+  '카스티엔',
+  '아이린',
+  '오필리아',
+  '안타라스',
+  '바이움',
+  '발라카스',
+  '린드비오르',
+  '파푸리온',
+  '에덴',
+  '엘모아덴'
+];
+
+export const SERVER_EMBLEMS = [
+  { id: 'house', labelKo: '본진', labelEn: 'Main' },
+  { id: 'sword', labelKo: '쟁', labelEn: 'PvP' },
+  { id: 'pirate', labelKo: '해적', labelEn: 'Pirate' },
+  { id: 'castle', labelKo: '성', labelEn: 'Castle' },
+  { id: 'rice', labelKo: '농사', labelEn: 'Farm' }
+];
 
 export const ITEM_CATALOG = rawCatalog;
 
@@ -85,45 +119,45 @@ export function searchItems(query, limit = 20) {
 }
 
 // 아덴 월드 본토 7개 영지 (글루디오·디온·기란·오렌·아덴·인나드릴·고다드) 보스 58종
-// 등급 기준: 신화(용족 레이드), 전설(전설 집혼/최상위 영지·월드 보스), 영웅(영웅 집혼 보스), 희귀(초반 필드 보스)
+// 리니지2M 공식 젠 주기 정리 반영 (글루디오 4~12h, 디온 3~12h, 기란 6~12h, 오렌 8~24h, 아덴/인나드릴/고다드 8~24h)
 // [id, region, name, grade, prob(%), initialDelayMin, respawnMin]
 const ADEN_WORLD_BOSS_PRESETS = [
   // 글루디오 영지 (6)
-  ['b_basila', '글루디오 / 황무지 남부', '바실라', 'rare', 50, 0, 150],
-  ['b_chertuba', '글루디오 / 체르투바의 막사', '체르투바', 'rare', 50, 0, 180],
-  ['b_tromba', '글루디오 / 피의 늪지대', '트롬바', 'rare', 50, 0, 270],
-  ['b_kelsus', '글루디오 / 절망의 폐허', '켈소스', 'rare', 50, 360, 360],
+  ['b_basila', '글루디오 / 황무지 남부', '바실라', 'rare', 50, 0, 240],
+  ['b_chertuba', '글루디오 / 체르투바의 막사', '체르투바', 'rare', 50, 0, 360],
+  ['b_tromba', '글루디오 / 피의 늪지대', '트롬바', 'rare', 50, 0, 420],
+  ['b_kelsus', '글루디오 / 절망의 폐허', '켈소스', 'rare', 50, 360, 600],
   ['b_savan', '글루디오 / 개미굴 2층', '사반', 'heroic', 100, 360, 720],
-  ['b_queen_ant', '글루디오 / 개미굴 3층', '여왕개미', 'legend', 33, 840, 360],
+  ['b_queen_ant', '글루디오 / 개미굴 3층', '여왕개미', 'legend', 33, 360, 360],
 
   // 디온 영지 (13)
-  ['b_felis', '디온 / 비하이브', '펠리스', 'rare', 50, 0, 120],
-  ['b_enkura', '디온 / 디온 목초지', '엔쿠라', 'rare', 50, 0, 210],
-  ['b_tempest', '디온 / 시체 처리소', '사령 템페스트', 'heroic', 50, 0, 210],
-  ['b_stan', '디온 / 거인의 흔적', '스탄', 'heroic', 100, 0, 240],
-  ['b_timitris', '디온 / 플로란 개간지', '티미트리스', 'heroic', 100, 0, 300],
-  ['b_sarka', '디온 / 델루 리자드맨 서식지', '사르카', 'heroic', 100, 0, 420],
-  ['b_talakin', '디온 / 반란군 아지트', '탈라킨', 'heroic', 100, 0, 420],
-  ['b_pan_dryad', '디온 / 디온 구릉지', '판 드라이드', 'heroic', 100, 0, 480],
-  ['b_gareth', '디온 / 타노르 협곡', '가레스', 'heroic', 50, 0, 540],
+  ['b_felis', '디온 / 비하이브', '펠리스', 'rare', 50, 0, 180],
+  ['b_enkura', '디온 / 디온 목초지', '엔쿠라', 'rare', 50, 0, 360],
+  ['b_tempest', '디온 / 시체 처리소', '사령 템페스트', 'heroic', 50, 0, 360],
+  ['b_stan', '디온 / 거인의 흔적', '스탄', 'heroic', 100, 0, 420],
+  ['b_timitris', '디온 / 플로란 개간지', '티미트리스', 'heroic', 100, 0, 480],
   ['b_mut_kruma', '디온 / 크루마 습지', '돌연변이 크루마', 'heroic', 100, 0, 480],
   ['b_cor_kruma', '디온 / 크루마 탑 3층', '오염된 크루마', 'heroic', 100, 0, 480],
-  ['b_katan', '디온 / 크루마 탑 6층', '카탄', 'heroic', 100, 0, 600],
-  ['b_core', '디온 / 크루마 탑 7층', '코어 수스켑터', 'legend', 33, 840, 720],
+  ['b_gareth', '디온 / 타노르 협곡', '가레스', 'heroic', 50, 0, 540],
+  ['b_sarka', '디온 / 델루 리자드맨 서식지', '사르카', 'heroic', 100, 0, 600],
+  ['b_talakin', '디온 / 반란군 아지트', '탈라킨', 'heroic', 100, 0, 600],
+  ['b_katan', '디온 / 크루마 탑 6층', '카탄', 'heroic', 100, 360, 600],
+  ['b_pan_dryad', '디온 / 디온 구릉지', '판 드라이드', 'heroic', 100, 0, 720],
+  ['b_core', '디온 / 크루마 탑 7층', '코어 수스켑터', 'legend', 33, 600, 720],
 
   // 기란 영지 (7)
-  ['b_breka', '기란 / 브래카 소굴', '브래카', 'rare', 50, 0, 240],
-  ['b_medusa', '기란 / 메두사의 정원', '메두사', 'heroic', 100, 0, 240],
-  ['b_pan_narod', '기란 / 고르곤의 화원', '판 나로드', 'rare', 50, 0, 300],
-  ['b_matura', '기란 / 약탈자의 야영지', '마투라', 'heroic', 50, 0, 360],
+  ['b_breka', '기란 / 브래카 소굴', '브래카', 'rare', 50, 0, 360],
+  ['b_pan_narod', '기란 / 고르곤의 화원', '판 나로드', 'rare', 50, 0, 360],
+  ['b_medusa', '기란 / 메두사의 정원', '메두사', 'heroic', 100, 0, 480],
+  ['b_matura', '기란 / 약탈자의 야영지', '마투라', 'heroic', 50, 0, 480],
   ['b_behemoth', '기란 / 용의 계곡 북부', '베히모스', 'heroic', 100, 0, 540],
   ['b_black_lily', '기란 / 죽음의 회랑', '블랙 릴리', 'legend', 100, 360, 720],
-  ['b_dragon_beast', '기란 / 안타라스의 동굴 6층', '드래곤 비스트', 'legend', 33, 840, 720],
+  ['b_dragon_beast', '기란 / 안타라스의 동굴 6층', '드래곤 비스트', 'legend', 33, 600, 720],
 
   // 오렌 영지 (8)
-  ['b_balbo', '오렌 / 산적 산채', '발보', 'legend', 50, 0, 360],
-  ['b_selu', '오렌 / 티막 오크 전초기지', '셀루', 'legend', 50, 0, 360],
-  ['b_repiro', '오렌 / 포자 확산지', '레피로', 'legend', 50, 0, 420],
+  ['b_balbo', '오렌 / 산적 산채', '발보', 'legend', 50, 0, 480],
+  ['b_selu', '오렌 / 티막 오크 전초기지', '셀루', 'legend', 50, 0, 480],
+  ['b_repiro', '오렌 / 포자 확산지', '레피로', 'legend', 50, 0, 480],
   ['b_timiniel', '오렌 / 티미니엘의 보금자리', '티미니엘', 'legend', 100, 0, 480],
   ['b_talkin', '오렌 / 레토 리자드맨 부락', '탈킨', 'heroic', 50, 0, 480],
   ['b_korun', '오렌 / 상아탑 2층', '코룬', 'legend', 100, 360, 720],
