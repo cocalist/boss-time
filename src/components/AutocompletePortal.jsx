@@ -60,22 +60,32 @@ export default function AutocompletePortal({
           }}
         >
           <span className="ac-item-left">
-            {entry.iconUrl && (
-              <img
-                className="ac-mini-icon"
-                src={entry.iconUrl}
-                alt=""
-                loading="lazy"
-                onError={(e) => {
-                  if (entry.fallbackIconUrl && e.currentTarget.src !== entry.fallbackIconUrl) {
-                    e.currentTarget.src = entry.fallbackIconUrl;
-                  } else {
-                    e.currentTarget.style.display = 'none';
-                  }
-                }}
-              />
+            {entry.iconUrl ? (
+              <>
+                <img
+                  className="ac-mini-icon"
+                  src={entry.iconUrl}
+                  alt=""
+                  loading="lazy"
+                  style={entry.color ? { borderColor: entry.color } : undefined}
+                  onError={(e) => {
+                    if (entry.fallbackIconUrl && e.currentTarget.src !== entry.fallbackIconUrl) {
+                      e.currentTarget.src = entry.fallbackIconUrl;
+                    } else {
+                      e.currentTarget.style.display = 'none';
+                    }
+                  }}
+                />
+                {entry.color && (
+                  <span
+                    className="grade-dot ac-spreadsheet-dot"
+                    style={{ background: entry.color }}
+                  />
+                )}
+              </>
+            ) : (
+              entry.color && <span className="grade-dot" style={{ background: entry.color }} />
             )}
-            {entry.color && <span className="grade-dot" style={{ background: entry.color }} />}
             <span className="ac-item-label">{entry.label}</span>
           </span>
         </div>

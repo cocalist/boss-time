@@ -2,8 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BossSettingsModal from './components/BossSettingsModal';
 import DoubleClickField from './components/DoubleClickField';
 import DustDissolvePortal from './components/DustDissolvePortal';
+import { createStarterDrawnCards, generateThreeGachaCards } from './components/GachaCardCore';
+import GachaShowcaseModal from './components/GachaShowcaseModal';
+import GachaView from './components/GachaView';
 import GoogleSheetsBackdrop from './components/GoogleSheetsBackdrop';
+import PresenceTicker from './components/PresenceTicker';
 import ScheduleView, { ServerOpenBar } from './components/ScheduleView';
+import ServerSelectModal from './components/ServerSelectModal';
 import SettlementBidModal from './components/SettlementBidModal';
 import SettlementItemModal from './components/SettlementItemModal';
 import SettlementView, {
@@ -13,7 +18,13 @@ import SettlementView, {
 } from './components/SettlementView';
 import SettingsView from './components/SettingsView';
 import ToastStack from './components/ToastStack';
-import { GRADE_META, createInitialBosses, createInitialSettlements } from './data/catalog';
+import {
+  GRADE_META,
+  createInitialBosses,
+  createInitialSettlements,
+  getItemIconUrls
+} from './data/catalog';
+import { useT } from './i18n/translations';
 import {
   buildAlertLines,
   buildDelayAlertLines,
@@ -25,7 +36,13 @@ import {
   preloadVoicePack,
   setFocusDucking
 } from './utils/media';
-import { MIN, formatDateISO, formatHMS } from './utils/time';
+import {
+  MIN,
+  computeNextFixedSpawnAt,
+  formatDateISO,
+  formatHMS,
+  getGachaCycleKey
+} from './utils/time';
 
 // Auth-ready current user identity (will automatically sync with future login session)
 // role: 'monarch' (군주) | 'member' (혈맹원)
@@ -46,6 +63,125 @@ const PEER_USERS = [
 ];
 
 const CLAN_STORAGE_KEY = 'boss_time_clan_v1';
+const SERVER_STORAGE_KEY = 'boss_time_servers_v1';
+const SUB_BONUS_STORAGE_KEY = 'boss_time_sub_bonus_v1';
+const SUB_STATE_STORAGE_KEY = 'boss_time_subscription_v1';
+const GACHA_ROUND_STORAGE_KEY = 'boss_time_gacha_round_v2';
+const GACHA_HISTORY_STORAGE_KEY = 'boss_time_gacha_history_v2';
+
+function loadInitialSubscription() {
+  let legacyBonus = 0;
+  try {
+    const legacyRaw = localStorage.getItem(SUB_BONUS_STORAGE_KEY);
+    const n = Number(legacyRaw);
+    if (Number.isFinite(n) && n > 0) legacyBonus = Math.floor(n);
+  } catch (_) {}
+
+  const fallback = {
+    remainingDays: 30,
+    availableGachaDays: legacyBonus,
+    usedGachaDays: 0
+  };
+
+  try {
+    const raw = localStorage.getItem(SUB_STATE_STORAGE_KEY);
+    if (!raw) return fallback;
+    const p = JSON.parse(raw);
+    return {
+      remainingDays: Number.isFinite(Number(p.remainingDays)) ? Math.max(0, Math.floor(Number(p.remainingDays))) : 30,
+      availableGachaDays: Number.isFinite(Number(p.availableGachaDays))
+        ? Math.max(0, Math.floor(Number(p.availableGachaDays)))
+        : legacyBonus,
+      usedGachaDays: Number.isFinite(Number(p.usedGachaDays))
+        ? Math.max(0, Math.floor(Number(p.usedGachaDays)))
+        : 0
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function createFreshGachaRound(cycleKey) {
+  return {
+    cycleKey,
+    cards: generateThreeGachaCards(),
+    pickedSlot: null,
+    revealAll: false,
+    lastRewardBanner: null
+  };
+}
+
+function loadInitialGachaRound() {
+  const curCycle = getGachaCycleKey(Date.now());
+  try {
+    const raw = localStorage.getItem(GACHA_ROUND_STORAGE_KEY);
+    if (!raw) return createFreshGachaRound(curCycle);
+    const p = JSON.parse(raw);
+    if (p && p.cycleKey === curCycle && Array.isArray(p.cards) && p.cards.length === 3) {
+      return {
+        cycleKey: p.cycleKey,
+        cards: p.cards,
+        pickedSlot: typeof p.pickedSlot === 'number' ? p.pickedSlot : null,
+        revealAll: Boolean(p.revealAll),
+        lastRewardBanner: p.lastRewardBanner || null
+      };
+    }
+  } catch (_) {}
+  return createFreshGachaRound(curCycle);
+}
+
+function loadInitialGachaHistory(ownerName) {
+  try {
+    const raw = localStorage.getItem(GACHA_HISTORY_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0]?.item?.n) {
+        return parsed;
+      }
+    }
+  } catch (_) {}
+  return createStarterDrawnCards(ownerName, Date.now());
+}
+
+function loadInitialServers() {
+  const fallback = {
+    primary: { id: 'primary', world: '바츠', num: 1, emblem: 'house', label: '바츠 1' },
+    extras: [],
+    activeId: 'primary'
+  };
+  try {
+    const raw = localStorage.getItem(SERVER_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      primary: parsed.primary?.world
+        ? { emblem: 'house', ...parsed.primary }
+        : fallback.primary,
+      extras: Array.isArray(parsed.extras) ? parsed.extras : [],
+      activeId: parsed.activeId || 'primary'
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function isInDoNotDisturb(nowMs, cfg) {
+  if (!cfg?.dndEnabled) return false;
+  const parseMin = (hhmm) => {
+    const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+    return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+  };
+  const startMin = parseMin(cfg.dndStart || '00:00');
+  const endMin = parseMin(cfg.dndEnd || '07:00');
+  if (startMin === endMin) return false;
+  const d = new Date(nowMs);
+  const curMin = d.getHours() * 60 + d.getMinutes();
+  if (startMin < endMin) {
+    return curMin >= startMin && curMin < endMin;
+  }
+  // Overnight window e.g. 23:00 ~ 07:00
+  return curMin >= startMin || curMin < endMin;
+}
 
 function loadInitialClanNames() {
   try {
@@ -70,6 +206,9 @@ const DEFAULT_SETTINGS = {
   alertDurationSec: 10,
   alertDurationAuto: true,
   cutMissDurationSec: 60,
+  dndEnabled: false,
+  dndStart: '00:00',
+  dndEnd: '07:00',
   sound: true,
   soundVolume: 75,
   voice: true,
@@ -77,7 +216,8 @@ const DEFAULT_SETTINGS = {
   voiceSpeed: 25,
   focusDucking: false,
   fontSize: 'md',
-  theme: 'dark'
+  theme: 'dark',
+  lang: 'ko'
 };
 
 function isEditingInsideCard() {
@@ -91,12 +231,60 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('schedule');
   const [viewMode, setViewMode] = useState('max');
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [serverOpenTime, setServerOpenTime] = useState('05:00');
-  const [bosses, setBosses] = useState(() =>
-    createInitialBosses(Date.now()).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt)
+  const [serverState, setServerState] = useState(() => loadInitialServers());
+  const [serverOpenTimeByServer, setServerOpenTimeByServer] = useState({ primary: '05:00' });
+  const [bossesByServer, setBossesByServer] = useState(() => {
+    const now = Date.now();
+    const initSrv = loadInitialServers();
+    const map = {
+      primary: createInitialBosses(now).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt)
+    };
+    (initSrv.extras || []).forEach((srv) => {
+      map[srv.id] = createInitialBosses(now).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
+    });
+    return map;
+  });
+  const activeServerId = serverState.activeId || 'primary';
+  const activeServerIdRef = useRef(activeServerId);
+  activeServerIdRef.current = activeServerId;
+
+  const bosses = useMemo(
+    () => bossesByServer[activeServerId] || bossesByServer.primary || [],
+    [bossesByServer, activeServerId]
   );
+
+  const setBosses = useCallback((updater) => {
+    const sid = activeServerIdRef.current || 'primary';
+    setBossesByServer((prev) => {
+      const cur =
+        prev[sid] || createInitialBosses(Date.now()).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
+      const next = typeof updater === 'function' ? updater(cur) : updater;
+      if (next === cur) return prev;
+      return { ...prev, [sid]: next };
+    });
+  }, []);
+
+  const serverOpenTime = serverOpenTimeByServer[activeServerId] || '05:00';
+  const setServerOpenTime = useCallback((val) => {
+    const sid = activeServerIdRef.current || 'primary';
+    setServerOpenTimeByServer((prev) => ({ ...prev, [sid]: val }));
+  }, []);
+
   const [settlements, setSettlements] = useState(() => createInitialSettlements(Date.now()));
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [scheduleBossFilter, setScheduleBossFilter] = useState('');
+  const [serverModalOpen, setServerModalOpen] = useState(false);
+  const [subState, setSubState] = useState(() => loadInitialSubscription());
+  const [subDockOpen, setSubDockOpen] = useState(false);
+  const [gachaRound, setGachaRound] = useState(() => loadInitialGachaRound());
+  const [gachaHistory, setGachaHistory] = useState(() =>
+    loadInitialGachaHistory(DEFAULT_CURRENT_USER.name)
+  );
+  const [showcaseState, setShowcaseState] = useState({
+    open: false,
+    card: null,
+    originRect: null
+  });
   const [filters, setFilters] = useState({ boss: '', item: '', participant: '' });
   const [dateStart, setDateStart] = useState(() => formatDateISO(Date.now() - 7 * 86400 * 1000));
   const [dateEnd, setDateEnd] = useState(() => formatDateISO(Date.now()));
@@ -116,14 +304,21 @@ export default function App() {
 
   const [isScrolling, setIsScrolling] = useState(false);
   const [scrollHover, setScrollHover] = useState(false);
-  const [navCrowd, setNavCrowd] = useState({ hideLeft: false, hideMode: false });
+  const [navCrowd, setNavCrowd] = useState({
+    hideLeft: false,
+    hidePresence: false,
+    hideMode: false
+  });
 
   const paneRef = useRef(null);
   const topNavInnerRef = useRef(null);
   const topNavLeftRef = useRef(null);
+  const navPresenceRef = useRef(null);
   const navTabsRef = useRef(null);
   const modeSegRef = useRef(null);
   const liveClockRef = useRef(null);
+  const subDockRef = useRef(null);
+  const gachaRevealTimerRef = useRef(null);
   const scrollTimerRef = useRef(null);
   const lastInteractionRef = useRef(Date.now());
   const lastUserInputRef = useRef(Date.now());
@@ -184,11 +379,46 @@ export default function App() {
     setFocusDucking(Boolean(settings.focusDucking));
   }, [settings.focusDucking]);
 
-  // Fade out clan/alliance inputs and MIN/MAX toggle whenever narrow viewport causes overlap with nav tabs
+  // Auto-reset Today's Game Fortune at daily AM 05:00 boundary (Item #7)
+  const gachaCycleKey = getGachaCycleKey(nowMs);
+  useEffect(() => {
+    setGachaRound((prev) => {
+      if (prev.cycleKey === gachaCycleKey) return prev;
+      const fresh = createFreshGachaRound(gachaCycleKey);
+      try {
+        localStorage.setItem(GACHA_ROUND_STORAGE_KEY, JSON.stringify(fresh));
+      } catch (_) {}
+      return fresh;
+    });
+  }, [gachaCycleKey]);
+
+  // Close top-right clock subscription drawer on outside click or Escape
+  useEffect(() => {
+    if (!subDockOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (liveClockRef.current?.contains(e.target)) return;
+      if (subDockRef.current?.contains(e.target)) return;
+      setSubDockOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSubDockOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [subDockOpen]);
+
+  useEffect(() => () => clearTimeout(gachaRevealTimerRef.current), []);
+
+  // Fade out clan/alliance inputs, presence ticker, and MIN/MAX toggle whenever narrow viewport causes overlap
   useEffect(() => {
     const checkNavCrowd = () => {
       const inner = topNavInnerRef.current;
       const leftEl = topNavLeftRef.current;
+      const presenceEl = navPresenceRef.current;
       const tabsEl = navTabsRef.current;
       const modeEl = modeSegRef.current;
       const clockEl = liveClockRef.current;
@@ -197,15 +427,24 @@ export default function App() {
       const innerRect = inner.getBoundingClientRect();
       const tabsRect = tabsEl.getBoundingClientRect();
       const leftNaturalW = leftEl.scrollWidth || 196;
+      const presenceNaturalW = presenceEl ? presenceEl.offsetWidth || 190 : 0;
       const modeNaturalW = modeEl.offsetWidth || 88;
       const clockNaturalW = clockEl.offsetWidth || 78;
-      const margin = 12;
+      const margin = 10;
 
-      const hideLeft = innerRect.left + leftNaturalW + margin > tabsRect.left;
+      const presenceLeftEdge = tabsRect.left - presenceNaturalW - 12;
+      const hidePresence = presenceNaturalW > 0 && presenceLeftEdge < innerRect.left + 6;
+      const hideLeft = hidePresence
+        ? innerRect.left + leftNaturalW + margin > tabsRect.left
+        : innerRect.left + leftNaturalW + margin > presenceLeftEdge;
       const hideMode = tabsRect.right + margin > innerRect.right - clockNaturalW - 12 - modeNaturalW;
 
       setNavCrowd((prev) =>
-        prev.hideLeft === hideLeft && prev.hideMode === hideMode ? prev : { hideLeft, hideMode }
+        prev.hideLeft === hideLeft &&
+        prev.hidePresence === hidePresence &&
+        prev.hideMode === hideMode
+          ? prev
+          : { hideLeft, hidePresence, hideMode }
       );
     };
 
@@ -613,13 +852,26 @@ export default function App() {
 
           // Auto-click Miss if 5+ minutes elapsed after spawn without Cut/Miss input
           if (currentNow - nextSpawnAt >= 5 * MIN) {
-            const respawnMs = Math.max(1, Number(b.respawnMin) || 60) * MIN;
-            let guard = 0;
-            while (currentNow - nextSpawnAt >= 5 * MIN && guard < 100) {
-              nextLastCutAt = nextSpawnAt;
-              nextSpawnAt += respawnMs;
-              nextMissCount += 1;
-              guard += 1;
+            if (b.fixedSpawnTimes && String(b.fixedSpawnTimes).trim()) {
+              const nextFixed = computeNextFixedSpawnAt(
+                b.fixedSpawnTimes,
+                b.fixedSpawnDays,
+                currentNow
+              );
+              if (nextFixed) {
+                nextLastCutAt = nextSpawnAt;
+                nextSpawnAt = nextFixed;
+                nextMissCount += 1;
+              }
+            } else {
+              const respawnMs = Math.max(1, Number(b.respawnMin) || 60) * MIN;
+              let guard = 0;
+              while (currentNow - nextSpawnAt >= 5 * MIN && guard < 100) {
+                nextLastCutAt = nextSpawnAt;
+                nextSpawnAt += respawnMs;
+                nextMissCount += 1;
+                guard += 1;
+              }
             }
             nextLocked = true;
             nextAlerted = {};
@@ -636,6 +888,7 @@ export default function App() {
           nextSpawnAt,
           missCount: nextMissCount,
           autoMissedAt: nextAutoMissedAt,
+          lastAction: nextAutoMissedAt === currentNow ? 'miss' : b.lastAction,
           alerted: nextAlerted,
           actionLocked: nextLocked,
           items: nextItems,
@@ -644,7 +897,7 @@ export default function App() {
       });
 
       // Background auto-sort: 1 min idle OR nearest upcoming boss >= 5 min left (with 5s post-click grace)
-      // On re-sort, automatically re-enable locked Cut/Miss buttons
+      // On re-sort, automatically re-enable locked Cut/Miss buttons and clear selected cut/miss mark
       let finalBosses = updatedBosses;
       if (!isEditingInsideCard() && updatedBosses.length > 0) {
         const idleMs = currentNow - lastInteractionRef.current;
@@ -652,25 +905,27 @@ export default function App() {
         const shouldAutoSort = idleMs >= 60000 || (nearestRemain >= 5 * MIN && idleMs >= 5000);
         if (shouldAutoSort) {
           const beforeIds = updatedBosses.map((b) => b.id).join(',');
-          const anyLocked = updatedBosses.some((b) => b.actionLocked);
+          const anyLocked = updatedBosses.some((b) => b.actionLocked || b.lastAction);
           const sorted = [...updatedBosses].sort((a, b) => a.nextSpawnAt - b.nextSpawnAt);
           const orderChanged = beforeIds !== sorted.map((b) => b.id).join(',');
           if (orderChanged || anyLocked) {
             finalBosses = sorted.map((b) =>
-              b.actionLocked ? { ...b, actionLocked: false } : b
+              b.actionLocked || b.lastAction ? { ...b, actionLocked: false, lastAction: null } : b
             );
             changed = true;
           }
         }
       }
 
+      const inDnd = isInDoNotDisturb(currentNow, cfg);
+
       // Check Delay Alert (보스등장 대기 알림):
-      // Fires strictly ONCE for the single earliest upcoming boss per waiting window
+      // Fires strictly ONCE for the single earliest upcoming boss per waiting window (suppressed in DND)
       const thresholdMin = Number(cfg.delayAlertMin) || 0;
       const alertPool = (
         showWorldBossesRef.current ? finalBosses : finalBosses.filter((b) => !b.isWorldBoss)
       ).filter((b) => !b.muted && b.nextSpawnAt > currentNow);
-      if (thresholdMin <= 0 || alertPool.length === 0) {
+      if (inDnd || thresholdMin <= 0 || alertPool.length === 0) {
         lastDelayAlertKeyRef.current = null;
       } else {
         const thresholdMs = thresholdMin * MIN;
@@ -699,27 +954,31 @@ export default function App() {
         }
       }
 
-      if (triggeredAlerts.length > 0) {
+      if (triggeredAlerts.length > 0 && !inDnd) {
         triggerBossAlertsBatch(triggeredAlerts);
       }
 
       if (changed) setBosses(finalBosses);
 
-      // Auto-delete newly added Schedule boss cards untouched for 5+ minutes after closing modal
+      // Auto-delete newly added Schedule boss cards untouched for 5+ min OR expired Event bosses
       const expiredBossIds = [];
+      const todayIso = formatDateISO(currentNow);
       if (!isEditingInsideCard()) {
         finalBosses.forEach((b) => {
-          if (
+          if (b.id === editingBossIdRef.current || dissolvingBossRef.current.has(b.id)) return;
+          const isExpiredEvent = Boolean(
+            b.category === 'event' && b.eventEndDate && todayIso > b.eventEndDate
+          );
+          const isUntouchedNew = Boolean(
             b.isNewManual &&
-            b.id !== editingBossIdRef.current &&
-            !dissolvingBossRef.current.has(b.id) &&
-            b.name === '새 보스' &&
-            !(b.region || '').trim() &&
-            b.isGradeUnset &&
-            b.items.length === 0 &&
-            b.modalClosedAt &&
-            currentNow - b.modalClosedAt >= 5 * MIN
-          ) {
+              b.name === '새 보스' &&
+              !(b.region || '').trim() &&
+              b.isGradeUnset &&
+              b.items.length === 0 &&
+              b.modalClosedAt &&
+              currentNow - b.modalClosedAt >= 5 * MIN
+          );
+          if (isExpiredEvent || isUntouchedNew) {
             expiredBossIds.push(b.id);
           }
         });
@@ -772,14 +1031,21 @@ export default function App() {
 
     setBosses((prev) =>
       prev
-        .map((b) => ({
-          ...b,
-          lastCutAt: openMs,
-          nextSpawnAt: openMs + b.initialDelayMin * MIN,
-          actionLocked: false,
-          missCount: 0,
-          alerted: {}
-        }))
+        .map((b) => {
+          const fixedNext =
+            b.fixedSpawnTimes && String(b.fixedSpawnTimes).trim()
+              ? computeNextFixedSpawnAt(b.fixedSpawnTimes, b.fixedSpawnDays, Date.now())
+              : null;
+          return {
+            ...b,
+            lastCutAt: openMs,
+            nextSpawnAt: fixedNext || openMs + b.initialDelayMin * MIN,
+            actionLocked: false,
+            lastAction: null,
+            missCount: 0,
+            alerted: {}
+          };
+        })
         .sort((a, b) => a.nextSpawnAt - b.nextSpawnAt)
     );
   }, [serverOpenTime, touchInteraction]);
@@ -839,18 +1105,22 @@ export default function App() {
       recordRecentCutBoss(id);
       const t = Date.now();
       setBosses((prev) =>
-        prev.map((b) =>
-          b.id === id && !b.actionLocked
-            ? {
-                ...b,
-                lastCutAt: t,
-                nextSpawnAt: t + b.respawnMin * MIN,
-                actionLocked: true,
-                missCount: 0,
-                alerted: {}
-              }
-            : b
-        )
+        prev.map((b) => {
+          if (b.id !== id || b.actionLocked) return b;
+          const fixedNext =
+            b.fixedSpawnTimes && String(b.fixedSpawnTimes).trim()
+              ? computeNextFixedSpawnAt(b.fixedSpawnTimes, b.fixedSpawnDays, t + 60 * 1000)
+              : null;
+          return {
+            ...b,
+            lastCutAt: t,
+            nextSpawnAt: fixedNext || t + b.respawnMin * MIN,
+            actionLocked: true,
+            lastAction: 'cut',
+            missCount: 0,
+            alerted: {}
+          };
+        })
       );
     },
     [touchInteraction, dismissSpawnToastsForBoss, recordRecentCutBoss]
@@ -864,11 +1134,20 @@ export default function App() {
         prev.map((b) => {
           if (b.id !== id || b.actionLocked) return b;
           const missedSpawnAt = b.nextSpawnAt || (b.lastCutAt || Date.now()) + b.respawnMin * MIN;
+          const fixedNext =
+            b.fixedSpawnTimes && String(b.fixedSpawnTimes).trim()
+              ? computeNextFixedSpawnAt(
+                  b.fixedSpawnTimes,
+                  b.fixedSpawnDays,
+                  Math.max(Date.now(), missedSpawnAt) + 60 * 1000
+                )
+              : null;
           return {
             ...b,
             lastCutAt: missedSpawnAt,
-            nextSpawnAt: missedSpawnAt + b.respawnMin * MIN,
+            nextSpawnAt: fixedNext || missedSpawnAt + b.respawnMin * MIN,
             actionLocked: true,
+            lastAction: 'miss',
             missCount: (b.missCount || 0) + 1,
             alerted: {}
           };
@@ -879,9 +1158,10 @@ export default function App() {
   );
 
   const handleDirectTime = useCallback(
-    (id, ms) => {
+    (id, ms, asCut = false) => {
       touchInteraction();
       recordRecentCutBoss(id);
+      if (asCut) dismissSpawnToastsForBoss(id);
       setBosses((prev) =>
         prev.map((b) =>
           b.id === id
@@ -889,7 +1169,8 @@ export default function App() {
                 ...b,
                 lastCutAt: ms,
                 nextSpawnAt: ms + b.respawnMin * MIN,
-                actionLocked: false,
+                actionLocked: asCut ? true : false,
+                lastAction: asCut ? 'cut' : null,
                 missCount: 0,
                 alerted: {}
               }
@@ -897,7 +1178,7 @@ export default function App() {
         )
       );
     },
-    [touchInteraction, recordRecentCutBoss]
+    [touchInteraction, recordRecentCutBoss, dismissSpawnToastsForBoss]
   );
 
   const handleUpdateItem = useCallback(
@@ -1004,21 +1285,30 @@ export default function App() {
   const handleConfirmModal = useCallback(
     (bossId, patch) => {
       touchInteraction();
+      const now = Date.now();
       setBosses((prev) =>
         prev.map((b) => {
           if (b.id !== bossId) return b;
+          const hasFixedTimes = Boolean(patch.fixedSpawnTimes && String(patch.fixedSpawnTimes).trim());
+          const computedFixedNext = hasFixedTimes
+            ? computeNextFixedSpawnAt(patch.fixedSpawnTimes, patch.fixedSpawnDays, now)
+            : null;
           const modified =
             (patch.name && patch.name !== '새 보스') ||
             !patch.isGradeUnset ||
             (patch.category && patch.category !== 'mainland') ||
+            hasFixedTimes ||
             patch.prob !== 100 ||
             patch.initialDelayMin !== 0 ||
             patch.respawnMin !== 240;
           return {
             ...b,
             ...patch,
+            nextSpawnAt: computedFixedNext || b.nextSpawnAt,
+            alerted: computedFixedNext ? {} : b.alerted,
+            actionLocked: computedFixedNext ? false : b.actionLocked,
             isNewManual: modified ? false : b.isNewManual,
-            modalClosedAt: !modified && b.isNewManual ? Date.now() : b.modalClosedAt
+            modalClosedAt: !modified && b.isNewManual ? now : b.modalClosedAt
           };
         })
       );
@@ -1249,10 +1539,296 @@ export default function App() {
     return { count: filteredSettlements.length, pendingSum, totalSum };
   }, [filteredSettlements]);
 
-  const visibleBosses = useMemo(
+  // Server selection & subscription extra server handlers
+  const persistServerState = useCallback((next) => {
+    try {
+      localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(next));
+    } catch (_) {}
+  }, []);
+
+  const handleSelectPrimaryServer = useCallback(
+    (primaryObj) => {
+      setServerState((prev) => {
+        const next = {
+          ...prev,
+          primary: { emblem: prev.primary?.emblem || 'house', ...primaryObj },
+          activeId: 'primary'
+        };
+        persistServerState(next);
+        return next;
+      });
+    },
+    [persistServerState]
+  );
+
+  const handleUpdatePrimaryEmblem = useCallback(
+    (emblem) => {
+      setServerState((prev) => {
+        const next = {
+          ...prev,
+          primary: { ...prev.primary, emblem }
+        };
+        persistServerState(next);
+        return next;
+      });
+    },
+    [persistServerState]
+  );
+
+  const handleUpdateExtraEmblem = useCallback(
+    (serverId, emblem) => {
+      setServerState((prev) => {
+        const next = {
+          ...prev,
+          extras: prev.extras.map((x) => (x.id === serverId ? { ...x, emblem } : x))
+        };
+        persistServerState(next);
+        return next;
+      });
+    },
+    [persistServerState]
+  );
+
+  const handleSelectActiveServer = useCallback(
+    (serverId) => {
+      setEditingBossId(null);
+      setBossesByServer((prev) => {
+        if (prev[serverId]) return prev;
+        return {
+          ...prev,
+          [serverId]: createInitialBosses(Date.now()).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt)
+        };
+      });
+      setServerState((prev) => {
+        const next = { ...prev, activeId: serverId };
+        persistServerState(next);
+        return next;
+      });
+    },
+    [persistServerState]
+  );
+
+  const handleAddExtraServer = useCallback(
+    ({ world, num, emblem }) => {
+      const freshId = `srv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      let addedNew = false;
+      setServerState((prev) => {
+        if (prev.primary?.world === world && prev.primary?.num === num) {
+          const next = {
+            ...prev,
+            primary: { ...prev.primary, emblem: emblem || prev.primary.emblem || 'house' },
+            activeId: 'primary'
+          };
+          persistServerState(next);
+          return next;
+        }
+        const existing = prev.extras.find((x) => x.world === world && x.num === num);
+        if (existing) {
+          const next = {
+            ...prev,
+            extras: prev.extras.map((x) => (x.id === existing.id ? { ...x, emblem } : x)),
+            activeId: existing.id
+          };
+          persistServerState(next);
+          return next;
+        }
+        addedNew = true;
+        const newSrv = {
+          id: freshId,
+          world,
+          num,
+          emblem: emblem || 'house',
+          label: `${world} ${num}`
+        };
+        const next = {
+          ...prev,
+          extras: [...prev.extras, newSrv],
+          activeId: newSrv.id
+        };
+        persistServerState(next);
+        return next;
+      });
+      setBossesByServer((prev) => {
+        if (!addedNew && prev[freshId]) return prev;
+        return {
+          ...prev,
+          [freshId]: createInitialBosses(Date.now()).sort((a, b) => a.nextSpawnAt - b.nextSpawnAt)
+        };
+      });
+    },
+    [persistServerState]
+  );
+
+  const handleRemoveExtraServer = useCallback(
+    (serverId) => {
+      setServerState((prev) => {
+        const nextExtras = prev.extras.filter((x) => x.id !== serverId);
+        const next = {
+          ...prev,
+          extras: nextExtras,
+          activeId: prev.activeId === serverId ? 'primary' : prev.activeId
+        };
+        persistServerState(next);
+        return next;
+      });
+      setBossesByServer((prev) => {
+        if (!prev[serverId]) return prev;
+        const next = { ...prev };
+        delete next[serverId];
+        return next;
+      });
+    },
+    [persistServerState]
+  );
+
+  const persistSubState = useCallback((next) => {
+    try {
+      localStorage.setItem(SUB_STATE_STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(SUB_BONUS_STORAGE_KEY, String(next.availableGachaDays));
+    } catch (_) {}
+  }, []);
+
+  const handleGrantSubscriptionDays = useCallback(
+    (days) => {
+      const add = Number(days) || 0;
+      if (add <= 0) return;
+      setSubState((prev) => {
+        const next = {
+          ...prev,
+          availableGachaDays: prev.availableGachaDays + add
+        };
+        persistSubState(next);
+        return next;
+      });
+    },
+    [persistSubState]
+  );
+
+  const handleUseGachaSubDays = useCallback(() => {
+    setSubState((prev) => {
+      if (prev.availableGachaDays <= 0) return prev;
+      const next = {
+        remainingDays: prev.remainingDays + prev.availableGachaDays,
+        availableGachaDays: 0,
+        usedGachaDays: prev.usedGachaDays + prev.availableGachaDays
+      };
+      persistSubState(next);
+      return next;
+    });
+  }, [persistSubState]);
+
+  const handlePickGachaCard = useCallback(
+    (slotIdx) => {
+      const drawnAt = Date.now();
+      const ownerName = currentUser?.name || '내캐릭';
+      let pickedCard = null;
+
+      setGachaRound((prev) => {
+        if (prev.pickedSlot !== null) return prev;
+        const nextCards = prev.cards.map((c, idx) =>
+          idx === slotIdx ? { ...c, drawnAt, drawnBy: ownerName } : c
+        );
+        pickedCard = nextCards[slotIdx];
+        const banner = pickedCard?.reward
+          ? {
+              grade: pickedCard.grade,
+              itemName: pickedCard.item?.n || '',
+              rewardLabel:
+                settingsRef.current?.lang === 'en'
+                  ? pickedCard.reward.labelEn
+                  : pickedCard.reward.labelKo
+            }
+          : null;
+        const next = {
+          ...prev,
+          cards: nextCards,
+          pickedSlot: slotIdx,
+          revealAll: false,
+          lastRewardBanner: banner
+        };
+        try {
+          localStorage.setItem(GACHA_ROUND_STORAGE_KEY, JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+
+      if (pickedCard) {
+        if (pickedCard.reward) {
+          handleGrantSubscriptionDays(pickedCard.reward.days);
+        }
+        setGachaHistory((prev) => {
+          const next = [pickedCard, ...prev.filter((c) => c.uid !== pickedCard.uid)].slice(0, 24);
+          try {
+            localStorage.setItem(GACHA_HISTORY_STORAGE_KEY, JSON.stringify(next));
+          } catch (_) {}
+          return next;
+        });
+
+        clearTimeout(gachaRevealTimerRef.current);
+        gachaRevealTimerRef.current = setTimeout(() => {
+          setGachaRound((prev) => {
+            if (prev.pickedSlot !== slotIdx || prev.revealAll) return prev;
+            const next = { ...prev, revealAll: true };
+            try {
+              localStorage.setItem(GACHA_ROUND_STORAGE_KEY, JSON.stringify(next));
+            } catch (_) {}
+            return next;
+          });
+        }, 640);
+      }
+    },
+    [currentUser, handleGrantSubscriptionDays]
+  );
+
+  const handleResetGachaTest = useCallback(() => {
+    clearTimeout(gachaRevealTimerRef.current);
+    const fresh = createFreshGachaRound(getGachaCycleKey(Date.now()));
+    try {
+      localStorage.setItem(GACHA_ROUND_STORAGE_KEY, JSON.stringify(fresh));
+    } catch (_) {}
+    setGachaRound(fresh);
+  }, []);
+
+  const handleOpenShowcase = useCallback((card, originRect = null) => {
+    if (!card) return;
+    setShowcaseState({
+      open: true,
+      card,
+      originRect: originRect
+        ? {
+            left: originRect.left,
+            top: originRect.top,
+            width: originRect.width,
+            height: originRect.height
+          }
+        : null
+    });
+  }, []);
+
+  const latestDrawnCard = gachaHistory[0] || null;
+  const latestDrawnIcon = useMemo(
+    () => (latestDrawnCard?.item ? getItemIconUrls(latestDrawnCard.item) : null),
+    [latestDrawnCard]
+  );
+
+  const activeServer = useMemo(() => {
+    if (serverState.activeId !== 'primary') {
+      const found = serverState.extras.find((x) => x.id === serverState.activeId);
+      if (found) return found;
+    }
+    return serverState.primary;
+  }, [serverState]);
+
+  const lang = settings.lang || 'ko';
+  const t = useT(lang);
+
+  const baseVisibleBosses = useMemo(
     () => (showWorldBosses ? bosses : bosses.filter((b) => !b.isWorldBoss)),
     [bosses, showWorldBosses]
   );
+
+  // Item #5: Do not hide cards on Schedule boss filter — keep full list and highlight matches instead
+  const visibleBosses = baseVisibleBosses;
 
   const editingBoss = useMemo(
     () => bosses.find((b) => b.id === editingBossId) || null,
@@ -1319,13 +1895,19 @@ export default function App() {
               </div>
             </div>
             <nav className="nav-tabs" role="tablist" ref={navTabsRef}>
+              <div
+                ref={navPresenceRef}
+                className={`nav-presence-anchor${navCrowd.hidePresence ? ' is-crowded-out' : ''}`}
+              >
+                <PresenceTicker users={presenceUsers} />
+              </div>
               <button
                 type="button"
                 role="tab"
                 className={`nav-tab${activeTab === 'schedule' ? ' active' : ''}`}
                 onClick={() => setActiveTab('schedule')}
               >
-                스케줄
+                {t.navSchedule}
               </button>
               <button
                 type="button"
@@ -1333,8 +1915,16 @@ export default function App() {
                 className={`nav-tab${activeTab === 'settlement' ? ' active' : ''}`}
                 onClick={() => setActiveTab('settlement')}
               >
-                정산
+                {t.navSettlement}
                 <span className="nav-badge tabular">{pendingBadgeCount}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={`nav-tab${activeTab === 'gacha' ? ' active' : ''}`}
+                onClick={() => setActiveTab('gacha')}
+              >
+                {t.navGacha}
               </button>
               <button
                 type="button"
@@ -1342,10 +1932,35 @@ export default function App() {
                 className={`nav-tab${activeTab === 'settings' ? ' active' : ''}`}
                 onClick={() => setActiveTab('settings')}
               >
-                환경설정
+                {t.navSettings}
               </button>
             </nav>
             <div className="top-nav-right">
+              {latestDrawnCard && (
+                <button
+                  type="button"
+                  className={`nav-mini-card-btn grade-${latestDrawnCard.grade}`}
+                  title={`${latestDrawnCard.item?.n || '운세 카드'} · 클릭하여 3D 보기`}
+                  onClick={(e) =>
+                    handleOpenShowcase(latestDrawnCard, e.currentTarget.getBoundingClientRect())
+                  }
+                >
+                  {latestDrawnIcon?.primary && (
+                    <img
+                      src={latestDrawnIcon.primary}
+                      alt={latestDrawnCard.item?.n || ''}
+                      onError={(e) => {
+                        if (
+                          latestDrawnIcon.fallback &&
+                          e.currentTarget.src !== latestDrawnIcon.fallback
+                        ) {
+                          e.currentTarget.src = latestDrawnIcon.fallback;
+                        }
+                      }}
+                    />
+                  )}
+                </button>
+              )}
               <div
                 ref={modeSegRef}
                 className={`mode-seg${navCrowd.hideMode ? ' is-crowded-out' : ''}`}
@@ -1369,21 +1984,35 @@ export default function App() {
                   MAX
                 </button>
               </div>
-              <div className="live-clock tabular" ref={liveClockRef}>
+              <button
+                type="button"
+                className={`live-clock clickable tabular${subDockOpen ? ' is-open' : ''}`}
+                ref={liveClockRef}
+                title={lang === 'en' ? 'Subscription Info' : '구독 정보 보기'}
+                onClick={() => setSubDockOpen((v) => !v)}
+              >
                 {formatHMS(nowMs)}
-              </div>
+              </button>
             </div>
           </div>
         </header>
 
         {activeTab === 'schedule' && (
           <ServerOpenBar
+            lang={lang}
             serverOpenTime={serverOpenTime}
             onChangeServerTime={setServerOpenTime}
             onResetAll={handleResetAll}
             showWorldBosses={showWorldBosses}
             onToggleWorldBosses={() => setShowWorldBosses((v) => !v)}
-            presenceUsers={presenceUsers}
+            bossFilter={scheduleBossFilter}
+            onChangeBossFilter={setScheduleBossFilter}
+            filterBossPool={baseVisibleBosses}
+            primaryServer={serverState.primary}
+            extraServers={serverState.extras}
+            activeServerId={serverState.activeId}
+            onSelectServer={handleSelectActiveServer}
+            onOpenServerModal={() => setServerModalOpen(true)}
           />
         )}
 
@@ -1391,6 +2020,8 @@ export default function App() {
           <SettlementFilterBar
             settlements={settlements}
             filters={filters}
+            selectedServer={activeServer}
+            lang={lang}
             onChangeFilter={(key, val) => setFilters((prev) => ({ ...prev, [key]: val }))}
             onClearFilters={() => setFilters({ boss: '', item: '', participant: '' })}
           />
@@ -1409,6 +2040,10 @@ export default function App() {
                 bosses={visibleBosses}
                 dissolvingIds={dissolvingBossIds}
                 nowMs={nowMs}
+                lang={lang}
+                selectedServer={activeServer}
+                activeServerId={activeServerId}
+                bossFilter={scheduleBossFilter}
                 paneRef={paneRef}
                 onToggleExpand={handleToggleExpand}
                 onToggleMute={handleToggleMuteBoss}
@@ -1432,6 +2067,8 @@ export default function App() {
                 expandedBidIds={expandedBidIds}
                 currentUser={currentUser}
                 recentCutBosses={recentCutBosses}
+                selectedServer={activeServer}
+                lang={lang}
                 nowMs={nowMs}
                 viewMode={viewMode}
                 paneRef={paneRef}
@@ -1475,6 +2112,20 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'gacha' && (
+              <GachaView
+                lang={lang}
+                nowMs={nowMs}
+                selectedServer={activeServer}
+                round={gachaRound}
+                history={gachaHistory}
+                subscriptionBonusDays={subState.availableGachaDays}
+                onPickCard={handlePickGachaCard}
+                onResetTest={handleResetGachaTest}
+                onOpenShowcase={handleOpenShowcase}
+              />
+            )}
+
             {activeTab === 'settings' && (
               <SettingsView
                 settings={settings}
@@ -1499,6 +2150,67 @@ export default function App() {
         </main>
       </div>
 
+      {/* Item #6: Top-Right Clock Click Subscription Glassmorphism Dock (same kebab expand/collapse motion as Settlement dock) */}
+      <div
+        ref={subDockRef}
+        className={`sub-clock-dock${subDockOpen ? '' : ' dock-closed'}`}
+      >
+        <button
+          type="button"
+          className="kebab-btn sub-kebab-btn"
+          title={lang === 'en' ? 'Toggle subscription panel' : '구독 정보 펼치기 / 접기'}
+          aria-expanded={subDockOpen}
+          onClick={() => setSubDockOpen((v) => !v)}
+        >
+          <span className="kebab-dot" />
+          <span className="kebab-dot" />
+          <span className="kebab-dot" />
+        </button>
+
+        <div className="sub-clock-panel">
+          <div className="sub-clock-panel-inner">
+            <div className="sub-metric-row">
+              <span className="sub-metric-label">
+                {lang === 'en' ? 'Remaining Subscription' : '남은 구독일'}
+              </span>
+              <span className="sub-metric-val tabular">
+                {subState.remainingDays}
+                {t.gachaDaysUnit}
+              </span>
+            </div>
+            <div className="sub-metric-row">
+              <span className="sub-metric-label">
+                {lang === 'en' ? 'Available Gacha Sub Days' : '가챠로 얻어 사용가능한 구독일'}
+              </span>
+              <span className="sub-metric-val-group">
+                <span className="sub-metric-val accent tabular">
+                  +{subState.availableGachaDays}
+                  {t.gachaDaysUnit}
+                </span>
+                {subState.availableGachaDays > 0 && (
+                  <button
+                    type="button"
+                    className="sub-apply-btn"
+                    onClick={handleUseGachaSubDays}
+                  >
+                    {lang === 'en' ? 'Apply' : '사용'}
+                  </button>
+                )}
+              </span>
+            </div>
+            <div className="sub-metric-row">
+              <span className="sub-metric-label">
+                {lang === 'en' ? 'Used Gacha Sub Days' : '지금까지 가챠로 사용한 구독일'}
+              </span>
+              <span className="sub-metric-val muted tabular">
+                {subState.usedGachaDays}
+                {t.gachaDaysUnit}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {activeTab === 'settlement' && (
         <SettlementDock
           dateStart={dateStart}
@@ -1513,9 +2225,25 @@ export default function App() {
 
       <BossSettingsModal
         boss={editingBoss}
+        lang={lang}
         onConfirm={handleConfirmModal}
         onDelete={handleDeleteBoss}
         onClose={handleCloseBossModal}
+      />
+
+      <ServerSelectModal
+        open={serverModalOpen}
+        lang={lang}
+        primaryServer={serverState.primary}
+        extraServers={serverState.extras}
+        activeServerId={serverState.activeId}
+        onSelectPrimary={handleSelectPrimaryServer}
+        onUpdatePrimaryEmblem={handleUpdatePrimaryEmblem}
+        onSelectExtra={handleSelectActiveServer}
+        onAddExtraServer={handleAddExtraServer}
+        onUpdateExtraEmblem={handleUpdateExtraEmblem}
+        onRemoveExtraServer={handleRemoveExtraServer}
+        onClose={() => setServerModalOpen(false)}
       />
 
       <SettlementItemModal
@@ -1535,6 +2263,16 @@ export default function App() {
       />
 
       <DustDissolvePortal effects={dustEffects} onDone={handleDustEffectDone} />
+
+      <GachaShowcaseModal
+        open={showcaseState.open}
+        initialCard={showcaseState.card}
+        originRect={showcaseState.originRect}
+        allCards={gachaHistory}
+        lang={lang}
+        selectedServer={activeServer}
+        onClose={() => setShowcaseState((prev) => ({ ...prev, open: false }))}
+      />
 
       <ToastStack
         toasts={toasts}

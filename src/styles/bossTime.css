@@ -520,10 +520,34 @@ html[data-theme="spreadsheet"] .top-nav {
 }
 
 .nav-tabs {
+  position: relative;
   display: flex;
   align-items: stretch;
   height: 100%;
   gap: 4px;
+}
+
+/* Item #1: Presence Ticker placed in top-nav row immediately to the left of Schedule tab */
+.nav-presence-anchor {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  max-width: 215px;
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+
+.nav-presence-anchor.is-crowded-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-presence-anchor .presence-bar {
+  max-width: 215px;
+  gap: 6px;
 }
 
 .nav-tab {
@@ -634,6 +658,190 @@ html[data-theme="spreadsheet"] .top-nav {
   color: var(--text-sub);
   letter-spacing: 0.03em;
   padding-bottom: 1px;
+}
+
+.live-clock.clickable {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 8px 5px;
+  margin-right: -4px;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.live-clock.clickable:hover,
+.live-clock.clickable.is-open {
+  color: var(--text);
+  background: var(--bg-input);
+  border-color: var(--border-hover);
+}
+
+/* Item #2: TopNav Miniature Drawn Card (immediately left of MIN button on ALL tabs) */
+.nav-mini-card-btn {
+  position: relative;
+  width: 24px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 5px;
+  border: 1.5px solid #64748B;
+  background: linear-gradient(145deg, #252E46 0%, #101624 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+  transition: transform 0.2s var(--cubic-out), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-mini-card-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.nav-mini-card-btn:hover {
+  transform: translateY(-2px) scale(1.12);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.45);
+}
+
+.nav-mini-card-btn.grade-uncommon { border-color: #22C55E; }
+.nav-mini-card-btn.grade-rare { border-color: #3B82F6; }
+.nav-mini-card-btn.grade-heroic { border-color: #EF4444; }
+.nav-mini-card-btn.grade-legend { border-color: #C084FC; box-shadow: 0 0 10px rgba(192, 132, 252, 0.45); }
+.nav-mini-card-btn.grade-mythic { border-color: #FACC15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.5); }
+.nav-mini-card-btn.grade-unique { border-color: #F472B6; box-shadow: 0 0 14px rgba(244, 114, 182, 0.62); }
+
+/* Item #6: Top-Right Clock Click Subscription Glassmorphism Dock (identical kebab + unified width/height/opacity motion as Settlement dock) */
+.sub-clock-dock {
+  position: fixed;
+  top: 50px;
+  right: 16px;
+  z-index: 88;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+html[data-theme="spreadsheet"] .sub-clock-dock {
+  top: 158px;
+}
+
+.sub-kebab-btn {
+  margin-bottom: 6px;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.24s ease, transform 0.28s var(--cubic-out), border-color 0.16s ease, margin-bottom 0.28s var(--cubic-out);
+}
+
+.sub-clock-dock.dock-closed .sub-kebab-btn {
+  opacity: 0;
+  transform: scale(0.75);
+  margin-bottom: 0;
+  pointer-events: none;
+}
+
+.sub-clock-panel {
+  pointer-events: auto;
+  width: 318px;
+  height: 122px;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hover);
+  border-radius: calc(var(--radius-card) + 2px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  opacity: 1;
+  transition:
+    width 0.38s var(--cubic-out),
+    height 0.38s var(--cubic-out),
+    opacity 0.32s ease,
+    border-width 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.sub-clock-panel-inner {
+  width: 318px;
+  min-width: 318px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+
+.sub-clock-dock.dock-closed .sub-clock-panel {
+  width: 56px;
+  height: 0px;
+  opacity: 0;
+  border-width: 0px;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.sub-clock-dock.dock-closed .sub-clock-panel-inner {
+  opacity: 0;
+}
+
+.sub-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sub-metric-label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--metric-label-bright);
+  white-space: nowrap;
+}
+
+.sub-metric-val-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sub-metric-val {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--metric-value-bright);
+  white-space: nowrap;
+}
+
+.sub-metric-val.accent {
+  color: var(--metric-accent-bright);
+}
+
+.sub-metric-val.muted {
+  color: var(--text-sub);
+}
+
+.sub-apply-btn {
+  height: 21px;
+  padding: 0 8px 1px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sub-apply-btn:hover {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Server Open Bar Right: Character Ticker (Left) + Connected Users Count (Right) */
@@ -914,9 +1122,24 @@ html[data-theme="spreadsheet"] .top-nav {
   width: 100%;
   max-width: 840px;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr auto;
-  gap: 10px;
+  grid-template-columns: 1fr 1fr 1fr auto auto;
+  gap: 8px;
   align-items: center;
+}
+
+.settle-server-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-btn);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .filter-field {
@@ -4868,4 +5091,1718 @@ html[data-theme="spreadsheet"] .modal-input:focus {
 
 .tt-chart-ridge {
   filter: drop-shadow(0 0 4px rgba(34, 197, 94, 0.45));
+}
+
+/* =========================================================
+   NEW FEATURES: SERVER SELECTOR, SCHEDULE FILTER, EVENT DATES,
+   CUT/MISS SELECTED BADGE, AUTOCOMPLETE ICON, DND, GACHA 3D
+   ========================================================= */
+
+/* Item #4: Autocomplete item icon replaces grade dot (spreadsheet falls back to dot) */
+.ac-mini-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(16, 20, 31, 0.7);
+}
+
+.ac-spreadsheet-dot {
+  display: none;
+}
+
+html[data-theme="spreadsheet"] .ac-spreadsheet-dot {
+  display: inline-block;
+}
+
+/* Item #6: Server switcher on Schedule subbar & modal */
+.server-switcher-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+}
+
+.btn-server-main {
+  height: 26px;
+  padding: 0 9px 1px;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  color: var(--text);
+}
+
+.btn-server-main.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+html[data-theme="spreadsheet"] .btn-server-main.active {
+  color: var(--accent);
+}
+
+.btn-server-extra {
+  height: 26px;
+  padding: 0 8px 1px;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  border-color: rgba(20, 184, 166, 0.45);
+  background: rgba(20, 184, 166, 0.14);
+  color: #5EEAD4;
+}
+
+.btn-server-extra:hover {
+  border-color: #2DD4BF;
+  background: rgba(20, 184, 166, 0.24);
+  color: #CCFBF1;
+}
+
+.btn-server-extra.active {
+  border-color: #2DD4BF;
+  background: rgba(20, 184, 166, 0.30);
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(20, 184, 166, 0.35);
+}
+
+html[data-theme="spreadsheet"] .btn-server-extra {
+  background: #CCFBF1;
+  border-color: #14B8A6;
+  color: #0F766E;
+}
+
+html[data-theme="spreadsheet"] .btn-server-extra.active {
+  background: #0D9488;
+  color: #FFFFFF;
+}
+
+.btn-server-gear {
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.sched-boss-filter {
+  width: 144px;
+  height: 26px;
+  padding: 0 8px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sched-boss-filter .filter-field-label {
+  font-size: 11px;
+}
+
+.sched-boss-filter input {
+  font-size: var(--fs-xs);
+}
+
+.sched-filter-clear {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.sched-filter-clear:hover {
+  color: var(--text);
+}
+
+.server-bar {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 20px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.server-bar .subbar-inner {
+  max-width: 1040px;
+  height: auto;
+  justify-content: center;
+}
+
+.server-open-group {
+  flex-wrap: wrap;
+  height: auto;
+  gap: 6px;
+}
+
+/* Item #3: Extra added server buttons on a dedicated second row directly below */
+.server-extra-row {
+  padding-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.server-extra-btn-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.server-modal-glass {
+  width: 520px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(165, 180, 252, 0.42) rgba(255, 255, 255, 0.05);
+}
+
+.server-modal-glass::-webkit-scrollbar,
+.server-world-grid::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.server-modal-glass::-webkit-scrollbar-track,
+.server-world-grid::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 2px 0;
+}
+
+.server-modal-glass::-webkit-scrollbar-thumb,
+.server-world-grid::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(165, 180, 252, 0.48) 0%,
+    rgba(129, 140, 248, 0.30) 100%
+  );
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.16);
+}
+
+.server-modal-glass::-webkit-scrollbar-thumb:hover,
+.server-world-grid::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(199, 210, 254, 0.72) 0%,
+    rgba(129, 140, 248, 0.56) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+html[data-theme="spreadsheet"] .server-modal-glass,
+html[data-theme="spreadsheet"] .server-world-grid {
+  scrollbar-color: rgba(26, 115, 232, 0.38) rgba(26, 115, 232, 0.06);
+}
+
+html[data-theme="spreadsheet"] .server-modal-glass::-webkit-scrollbar-track,
+html[data-theme="spreadsheet"] .server-world-grid::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="spreadsheet"] .server-modal-glass::-webkit-scrollbar-thumb,
+html[data-theme="spreadsheet"] .server-world-grid::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(26, 115, 232, 0.45), rgba(26, 115, 232, 0.28));
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.server-modal-cur {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.server-world-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 156px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(165, 180, 252, 0.42) rgba(255, 255, 255, 0.05);
+}
+
+/* Item #1: Right-to-Left Staggered Fade-In Motion (20ms fast stagger) */
+.boss-card-shell.boss-card-stagger:not(.is-dissolving) {
+  animation: bossCardStaggerIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stagger-idx, 0) * 20ms) backwards;
+}
+
+@keyframes bossCardStaggerIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(38px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Item #5: Schedule Boss Filter Highlight (no empty gap from hiding cards) */
+.boss-card.is-filter-match {
+  border-color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-card)) !important;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 18px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.boss-card.is-filter-match .boss-name {
+  color: #FFFFFF;
+}
+
+html[data-theme="spreadsheet"] .boss-card.is-filter-match .boss-name {
+  color: #1A73E8;
+}
+
+.boss-card.is-filter-dim {
+  opacity: 0.44;
+  transition: opacity 0.22s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.boss-card.is-filter-dim:hover {
+  opacity: 0.85;
+}
+
+.server-world-btn {
+  height: 28px;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 16, 28, 0.45);
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.server-world-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.server-world-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.server-num-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.server-num-btn {
+  height: 36px;
+  padding: 2px 0;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 16, 28, 0.5);
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.server-num-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.server-num-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.server-num-btn.is-purchased {
+  border-color: rgba(45, 212, 191, 0.72);
+  background: rgba(20, 184, 166, 0.26);
+  color: #CCFBF1;
+  box-shadow: 0 0 10px rgba(20, 184, 166, 0.34);
+}
+
+.server-num-btn.picked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+.server-num-btn.is-purchased.picked {
+  border-color: #5EEAD4;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 85%, #14B8A6), #0D9488);
+  color: #FFFFFF;
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.55);
+}
+
+.btn-extra-add-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-extra-add .water-fill {
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.45), rgba(45, 212, 191, 0.72));
+}
+
+.server-addon-box {
+  margin-top: 2px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 184, 166, 0.34);
+  background: rgba(20, 184, 166, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.server-addon-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.server-addon-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(20, 184, 166, 0.24);
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  color: #5EEAD4;
+}
+
+.server-addon-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-sub);
+  line-height: 1.4;
+}
+
+.server-emblem-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.server-emblem-group {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.server-emblem-btn {
+  height: 30px;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 16, 28, 0.45);
+  color: var(--text-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.server-emblem-btn:hover {
+  border-color: #2DD4BF;
+  color: var(--text);
+}
+
+.server-emblem-btn.active {
+  border-color: #2DD4BF;
+  background: rgba(20, 184, 166, 0.28);
+  color: #FFFFFF;
+}
+
+.server-addon-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-extra-add {
+  height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+  border-color: #2DD4BF;
+  background: rgba(20, 184, 166, 0.24);
+  color: #CCFBF1;
+  font-weight: 700;
+}
+
+.btn-extra-add:hover {
+  background: #0D9488;
+  color: #FFFFFF;
+}
+
+.server-extra-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(45, 212, 191, 0.3);
+}
+
+.server-extra-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  background: rgba(20, 184, 166, 0.2);
+  overflow: hidden;
+}
+
+.server-extra-chip.active {
+  border-color: #5EEAD4;
+  background: rgba(20, 184, 166, 0.36);
+}
+
+.server-extra-select {
+  border: none;
+  background: transparent;
+  color: #CCFBF1;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.server-extra-del {
+  border: none;
+  border-left: 1px solid rgba(45, 212, 191, 0.3);
+  background: transparent;
+  color: #99F6E4;
+  padding: 4px 7px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.server-extra-del:hover {
+  background: rgba(244, 63, 94, 0.28);
+  color: #FFFFFF;
+}
+
+.tt-server-tag {
+  color: #93C5FD;
+  font-weight: 700;
+}
+
+.tt-rank-row.is-selected-server {
+  background: rgba(96, 165, 250, 0.16);
+  border-radius: 5px;
+  padding: 3px 6px;
+  margin: 0 -6px;
+}
+
+/* Item #2: Event Boss Date Range & Tag */
+.event-date-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-date-btn {
+  flex: 1;
+  height: 32px;
+  font-size: var(--fs-xs);
+}
+
+.event-date-tilde {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.event-date-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(125, 211, 252, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  color: #7DD3FC;
+  flex-shrink: 0;
+}
+
+/* Item #11: Selected Cut/Miss indicator before auto-sort */
+.btn-cut.is-selected-action,
+.btn-miss.is-selected-action {
+  opacity: 1 !important;
+  position: relative;
+}
+
+.btn-cut.is-selected-action {
+  border-color: #818CF8;
+  background: rgba(99, 102, 241, 0.34);
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.55);
+}
+
+.btn-miss.is-selected-action {
+  border-color: #F59E0B;
+  background: rgba(245, 158, 11, 0.24);
+  color: #FDE68A;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+}
+
+.action-sel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Item #5: Do Not Disturb (방해금지 시간) */
+.dnd-range-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.2s ease;
+}
+
+.dnd-range-group.dimmed {
+  opacity: 0.38;
+}
+
+.dnd-time-input {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color-scheme: dark;
+  outline: none;
+}
+
+html[data-theme="spreadsheet"] .dnd-time-input {
+  color-scheme: light;
+}
+
+.dnd-time-input:focus {
+  border-color: var(--accent);
+}
+
+.dnd-tilde {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+/* =========================================================
+   ITEMS #9 & #10: TODAY'S FORTUNE CARD GACHA + 3D HOLO TILT
+   ========================================================= */
+.gacha-wrap {
+  max-width: 900px;
+  padding: 8px 6px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gacha-header-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.gacha-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gacha-prob-inline {
+  border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-sub);
+}
+
+.gacha-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.gacha-sub {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-sub);
+}
+
+.gacha-reset-countdown {
+  color: var(--accent);
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+.gacha-header-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gacha-test-reset-btn {
+  height: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  border-color: var(--border-hover);
+}
+
+.gacha-test-reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.gacha-bonus-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  flex-shrink: 0;
+}
+
+.gacha-bonus-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.gacha-bonus-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.gacha-reward-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #FBBF24;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.16), rgba(168, 85, 247, 0.2), rgba(244, 114, 182, 0.16));
+}
+
+.gacha-reward-banner.phase-in {
+  animation: gachaBannerFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gacha-reward-banner.phase-out {
+  animation: gachaBannerFadeOut 0.54s ease forwards;
+}
+
+@keyframes gachaBannerFadeIn {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gachaBannerFadeOut {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+
+.gacha-reward-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #FDE047;
+  color: #2B1900;
+}
+
+.gacha-reward-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.gacha-reward-days {
+  font-weight: 800;
+  color: #FDE047;
+}
+
+.gacha-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  padding: 6px 4px;
+}
+
+.gacha-card-stage {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --holo-angle: 118deg;
+  --holo-opacity: 0;
+  perspective: 1100px;
+  aspect-ratio: 2.5 / 3.55;
+  cursor: pointer;
+  transition: transform 0.25s var(--cubic-out), opacity 0.35s ease;
+}
+
+.gacha-card-stage:not(.flipped):hover {
+  transform: translateY(-6px);
+}
+
+.gacha-card-stage.dimmed {
+  opacity: 0.62;
+}
+
+.gacha-card-stage.flipped {
+  cursor: default;
+}
+
+.gacha-card-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+}
+
+.gacha-card-stage.flipped .gacha-card-3d {
+  transform: rotateX(var(--rx)) rotateY(calc(180deg + var(--ry)));
+}
+
+.gacha-card-stage.flipped:hover .gacha-card-3d {
+  transition: transform 0.08s ease-out;
+}
+
+.gacha-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+}
+
+/* Card Back */
+.gacha-back {
+  background: linear-gradient(145deg, #1A2238 0%, #0D1220 52%, #191F34 100%);
+  border: 2px solid rgba(129, 140, 248, 0.45);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gacha-back-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(165, 180, 252, 0.28);
+  background: radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.22), transparent 68%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.gacha-back-ring {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(165, 180, 252, 0.35);
+}
+
+.gacha-back-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  z-index: 2;
+}
+
+.gacha-back-brand {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #E0E7FF;
+}
+
+.gacha-back-sub {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #94A3B8;
+}
+
+.gacha-back-num {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #818CF8;
+}
+
+/* Card Front (Pokemon TCG Style) */
+.gacha-front {
+  transform: rotateY(180deg);
+  padding: 8px;
+  background: linear-gradient(145deg, #252E46 0%, #111726 100%);
+  border: 2px solid #475569;
+}
+
+.gacha-front.grade-uncommon {
+  border-color: #22C55E;
+  background: linear-gradient(145deg, #123222 0%, #0A1812 100%);
+}
+
+.gacha-front.grade-rare {
+  border-color: #3B82F6;
+  background: linear-gradient(145deg, #14284C 0%, #0A1326 100%);
+}
+
+.gacha-front.grade-heroic {
+  border-color: #EF4444;
+  background: linear-gradient(145deg, #42151D 0%, #180A0E 100%);
+}
+
+.gacha-front.grade-legend {
+  border-color: #C084FC;
+  background: linear-gradient(145deg, #32164D 0%, #140A24 100%);
+  box-shadow: 0 18px 44px rgba(168, 85, 247, 0.36);
+}
+
+.gacha-front.grade-mythic {
+  border-color: #FACC15;
+  background: linear-gradient(145deg, #44310C 0%, #1A1305 100%);
+  box-shadow: 0 18px 46px rgba(234, 179, 8, 0.42);
+}
+
+.gacha-front.grade-unique {
+  border-color: #F472B6;
+  background: linear-gradient(145deg, #4A1238 0%, #1D0B2E 48%, #3B2809 100%);
+  box-shadow:
+    0 0 28px rgba(244, 114, 182, 0.55),
+    0 18px 48px rgba(250, 204, 21, 0.42);
+}
+
+.poke-card-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 14, 24, 0.62);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poke-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.poke-grade-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--gc);
+  color: var(--gc);
+  background: color-mix(in srgb, var(--gc) 16%, transparent);
+  flex-shrink: 0;
+}
+
+.poke-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #F8FAFC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poke-safe {
+  font-size: 11px;
+  font-weight: 700;
+  color: #93C5FD;
+  flex-shrink: 0;
+}
+
+.poke-art-stage {
+  position: relative;
+  height: 132px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.10) 0%, rgba(8, 12, 22, 0.85) 78%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.poke-art-aura {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gc) 42%, transparent) 0%, transparent 70%);
+  filter: blur(10px);
+}
+
+.poke-art-img {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+}
+
+.poke-cat-chip {
+  position: absolute;
+  left: 7px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(10, 14, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #CBD5E1;
+}
+
+.poke-lucky-chip {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #FEF08A, #F472B6);
+  color: #2B1222;
+}
+
+.poke-stats-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: rgba(15, 20, 34, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.poke-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.poke-stat-k {
+  color: #E2E8F0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poke-stat-v {
+  color: #93C5FD;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.poke-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.poke-meta-line span {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94A3B8;
+}
+
+.poke-desc {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #94A3B8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.poke-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.poke-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #E2E8F0;
+}
+
+.poke-reward-pill {
+  position: relative;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #FEF08A, #F59E0B);
+  color: #2B1900;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.36);
+}
+
+.poke-reward-pill::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -75%;
+  width: 55%;
+  height: 160%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 32%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0.14) 68%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  pointer-events: none;
+  animation: glassWindowSheen 3.2s ease-in-out infinite;
+}
+
+.poke-engrave-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 3px;
+  margin-top: -2px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.10);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(203, 213, 225, 0.64);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
+}
+
+.poke-engrave-id {
+  color: rgba(226, 232, 240, 0.78);
+  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poke-serial {
+  font-size: 10.5px;
+  color: #64748B;
+}
+
+/* Mouse-Tracking Holographic Foil + Specular Glare */
+.poke-holo {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: calc(var(--holo-opacity, 0) * 0.62);
+  background-image: linear-gradient(
+    var(--holo-angle, 118deg),
+    transparent 12%,
+    rgba(96, 165, 250, 0.36) 28%,
+    rgba(192, 132, 252, 0.42) 44%,
+    rgba(253, 224, 71, 0.46) 56%,
+    rgba(244, 114, 182, 0.38) 72%,
+    transparent 88%
+  );
+  background-size: 220% 220%;
+  background-position: var(--mx, 50%) var(--my, 50%);
+  transition: opacity 0.22s ease;
+}
+
+.gacha-front.grade-mythic .poke-holo,
+.gacha-front.grade-unique .poke-holo {
+  opacity: calc(0.24 + var(--holo-opacity, 0) * 0.62);
+}
+
+.poke-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: var(--holo-opacity, 0);
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.12) 28%,
+    transparent 64%
+  );
+  mix-blend-mode: overlay;
+  transition: opacity 0.22s ease;
+}
+
+.gacha-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+}
+
+.gacha-prompt {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.gacha-reset-btn {
+  height: 34px;
+  padding: 0 22px;
+}
+
+.gacha-info-panel {
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-xs);
+}
+
+.gacha-prob-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-sub);
+  opacity: 0.88;
+}
+
+.gacha-prob-k {
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.gacha-prob-v {
+  color: var(--text-sub);
+}
+
+.gacha-prob-row.is-lucky,
+.gacha-prob-row.is-lucky .gacha-prob-k,
+.gacha-prob-row.is-lucky .gacha-prob-v {
+  color: rgba(218, 192, 128, 0.82);
+  font-weight: 500;
+}
+
+html[data-theme="spreadsheet"] .gacha-prob-row.is-lucky,
+html[data-theme="spreadsheet"] .gacha-prob-row.is-lucky .gacha-prob-k,
+html[data-theme="spreadsheet"] .gacha-prob-row.is-lucky .gacha-prob-v {
+  color: #9A7B38;
+}
+
+/* Item #1: Fixed Spawn Weekday Chips (Rift) */
+.weekday-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.weekday-chip {
+  flex: 1;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.weekday-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Item #4: Drag-Up Card Flip Reveal & Lavish Grade Bursts */
+.gacha-card-stage {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+.gacha-card-stage.is-dragging {
+  z-index: 24;
+  cursor: grabbing;
+  transition: none !important;
+  transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 24px) scale(1.03);
+}
+
+.gacha-card-stage.is-dragging .gacha-card-3d {
+  transition: none !important;
+  transform: rotateX(var(--drag-rot-x, 0deg)) rotateY(var(--drag-rot-y, 0deg));
+}
+
+.gacha-drag-hint {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  background: rgba(99, 102, 241, 0.16);
+  color: #C7D2FE;
+  animation: dragUpPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dragUpPulse {
+  0%, 100% { transform: translateY(2px); opacity: 0.55; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+.gacha-burst-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 22px;
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+}
+
+.gacha-burst-ring.burst-legend {
+  border: 2px solid #C084FC;
+  box-shadow: 0 0 36px rgba(192, 132, 252, 0.85), inset 0 0 28px rgba(168, 85, 247, 0.55);
+  animation: gachaBurstExpand 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gacha-burst-ring.burst-mythic {
+  border: 2.5px solid #FDE047;
+  box-shadow:
+    0 0 46px rgba(250, 204, 21, 0.95),
+    0 0 84px rgba(245, 158, 11, 0.68),
+    inset 0 0 34px rgba(254, 240, 138, 0.65);
+  animation: gachaBurstExpand 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gacha-burst-ring.burst-unique {
+  border: 3px solid #F472B6;
+  box-shadow:
+    0 0 54px rgba(244, 114, 182, 0.98),
+    0 0 96px rgba(250, 204, 21, 0.85),
+    inset 0 0 42px rgba(255, 255, 255, 0.72);
+  animation: gachaBurstExpand 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Item #5: Dynamic 3D Hover Cast Shadow behind card so tilt depth is unmistakable */
+.poke-cast-shadow {
+  position: absolute;
+  inset: 8px;
+  border-radius: 16px;
+  background: rgba(2, 6, 18, var(--shadow-alpha, 0.32));
+  filter: blur(22px);
+  transform: translate3d(var(--sx, 0px), var(--sy, 18px), -60px) scale(0.94);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.12s ease-out, background-color 0.2s ease;
+}
+
+.gacha-card-stage.flipped .gacha-card-3d {
+  z-index: 2;
+}
+
+/* Item #6: Legend 2x fast flip + pop-up, Mythic 3x fast flip + pop-up, Unique 4x fast flip + pop-up */
+.gacha-card-stage.flipped.reveal-burst.burst-legend .gacha-card-3d {
+  animation: legendDoubleFlipPop 0.94s cubic-bezier(0.18, 0.88, 0.28, 1) forwards;
+}
+
+.gacha-card-stage.flipped.reveal-burst.burst-mythic .gacha-card-3d {
+  animation: mythicTripleFlipPop 1.14s cubic-bezier(0.18, 0.88, 0.28, 1) forwards;
+}
+
+.gacha-card-stage.flipped.reveal-burst.burst-unique .gacha-card-3d {
+  animation: uniqueQuadFlipPop 1.28s cubic-bezier(0.16, 0.88, 0.26, 1) forwards;
+}
+
+@keyframes legendDoubleFlipPop {
+  0% {
+    transform: translateY(0px) scale(1) rotateY(0deg);
+  }
+  45% {
+    transform: translateY(-34px) scale(1.06) rotateY(380deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1) rotateY(540deg);
+  }
+}
+
+@keyframes mythicTripleFlipPop {
+  0% {
+    transform: translateY(0px) scale(1) rotateY(0deg);
+  }
+  46% {
+    transform: translateY(-42px) scale(1.09) rotateY(650deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1) rotateY(900deg);
+  }
+}
+
+@keyframes uniqueQuadFlipPop {
+  0% {
+    transform: translateY(0px) scale(1) rotateY(0deg);
+  }
+  46% {
+    transform: translateY(-46px) scale(1.11) rotateY(900deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1) rotateY(1260deg);
+  }
+}
+
+.gacha-card-stage.reveal-burst.burst-legend .gacha-face.gacha-front {
+  animation: cardFlashLegend 1.2s ease-out;
+}
+
+.gacha-card-stage.reveal-burst.burst-mythic .gacha-face.gacha-front {
+  animation: cardFlashMythic 1.35s ease-out;
+}
+
+.gacha-card-stage.reveal-burst.burst-unique .gacha-face.gacha-front {
+  animation: cardFlashUnique 1.45s ease-out;
+}
+
+@keyframes gachaBurstExpand {
+  0% { opacity: 0.95; transform: scale(0.84); }
+  45% { opacity: 0.85; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.24); }
+}
+
+@keyframes cardFlashLegend {
+  0% { filter: brightness(1.9) saturate(1.4); }
+  100% { filter: brightness(1) saturate(1); }
+}
+
+@keyframes cardFlashMythic {
+  0% { filter: brightness(2.3) saturate(1.6) drop-shadow(0 0 32px rgba(250, 204, 21, 0.95)); }
+  100% { filter: brightness(1) saturate(1); }
+}
+
+@keyframes cardFlashUnique {
+  0% { filter: brightness(2.6) hue-rotate(-20deg) saturate(1.8) drop-shadow(0 0 40px rgba(244, 114, 182, 0.98)); }
+  50% { filter: brightness(1.45) hue-rotate(15deg) saturate(1.3); }
+  100% { filter: brightness(1) hue-rotate(0deg) saturate(1); }
+}
+
+/* Items #2 & #5: 1/4-Size Mini Gacha Cards & Infinite Right-to-Left Cylindrical Ticker */
+.gacha-history-ticker-box {
+  padding: 6px 0 4px;
+}
+
+.mini-card-ticker-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 10px 0;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.mini-card-ticker-viewport.is-cylinder {
+  perspective: 960px;
+  padding: 18px 0 22px;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 12%, #000 26%, #000 74%, rgba(0, 0, 0, 0.72) 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 12%, #000 26%, #000 74%, rgba(0, 0, 0, 0.72) 88%, transparent 100%);
+}
+
+.mini-card-ticker-viewport.is-cylinder::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 4px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(129, 140, 248, 0.24) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.mini-card-ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: miniCardTickerScroll var(--mc-dur, 24s) linear infinite;
+}
+
+.mini-card-ticker-viewport.is-cylinder .mini-card-ticker-track {
+  transform-style: preserve-3d;
+}
+
+.mini-card-ticker-viewport:hover .mini-card-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes miniCardTickerScroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.mini-card-ticker-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.mini-gacha-card {
+  width: 78px;
+  height: 112px;
+  padding: 5px;
+  border-radius: 8px;
+  border: 1.5px solid #475569;
+  background: linear-gradient(145deg, #252E46 0%, #101624 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+  transition: transform 0.22s var(--cubic-out), box-shadow 0.22s ease;
+}
+
+.mini-card-ticker-viewport.is-cylinder .mini-gacha-card {
+  transform: rotateX(7deg);
+}
+
+.mini-gacha-card:hover {
+  transform: translateY(-6px) scale(1.08) !important;
+  z-index: 6;
+  box-shadow: 0 12px 26px rgba(99, 102, 241, 0.45);
+}
+
+.mini-gacha-card.grade-uncommon { border-color: #22C55E; background: linear-gradient(145deg, #123222 0%, #0A1812 100%); }
+.mini-gacha-card.grade-rare { border-color: #3B82F6; background: linear-gradient(145deg, #14284C 0%, #0A1326 100%); }
+.mini-gacha-card.grade-heroic { border-color: #EF4444; background: linear-gradient(145deg, #42151D 0%, #180A0E 100%); }
+.mini-gacha-card.grade-legend { border-color: #C084FC; background: linear-gradient(145deg, #32164D 0%, #140A24 100%); }
+.mini-gacha-card.grade-mythic { border-color: #FACC15; background: linear-gradient(145deg, #44310C 0%, #1A1305 100%); }
+.mini-gacha-card.grade-unique { border-color: #F472B6; background: linear-gradient(145deg, #4A1238 0%, #1D0B2E 50%, #3B2809 100%); }
+
+.mini-gc-top {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.mini-gc-grade {
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mini-gc-art {
+  width: 48px;
+  height: 48px;
+  border-radius: 5px;
+  background: rgba(8, 12, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mini-gc-art img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.mini-gc-name {
+  width: 100%;
+  font-size: 9px;
+  font-weight: 700;
+  color: #F1F5F9;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-gc-id {
+  width: 100%;
+  font-size: 8px;
+  color: #94A3B8;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Items #4 & #5: Lighter Translucent Showcase Backdrop + Single-Curve Fast-to-Slow 360° 3D Spin */
+.showcase-backdrop {
+  background: rgba(18, 26, 44, 0.30);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 260;
+}
+
+html[data-theme="spreadsheet"] .showcase-backdrop {
+  background: rgba(241, 245, 249, 0.44);
+}
+
+.showcase-stage {
+  width: min(820px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  perspective: 1400px;
+}
+
+.showcase-center-fly {
+  width: 280px;
+  max-width: calc(100vw - 48px);
+  transform-style: preserve-3d;
+  animation: flyInSpin360 0.94s cubic-bezier(0.08, 0.92, 0.18, 1) forwards;
+}
+
+.showcase-center-fly .gacha-card-stage {
+  perspective: none;
+  transform-style: preserve-3d;
+}
+
+.showcase-center-fly .poke-cast-shadow {
+  background: rgba(0, 0, 0, var(--shadow-alpha, 0.44));
+  filter: blur(26px);
+}
+
+@keyframes flyInSpin360 {
+  0% {
+    opacity: 0.22;
+    transform: translate3d(var(--fly-dx, 0px), var(--fly-dy, -180px), -140px) scale(0.18) rotateY(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateY(360deg);
+  }
+}
+
+.showcase-cylinder-wrap {
+  width: 100%;
+  max-width: 760px;
+}
+
+.gacha-history-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gacha-history-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gacha-history-name {
+  color: var(--text);
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

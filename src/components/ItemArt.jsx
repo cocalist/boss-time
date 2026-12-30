@@ -2,7 +2,12 @@ import React, { useRef, useState } from 'react';
 import { GRADE_META, findItemByName, getItemIconUrls } from '../data/catalog';
 import ItemTooltipPortal from './ItemTooltipPortal';
 
-export default function ItemArt({ itemName, size = 54, disableTooltip = false }) {
+export default function ItemArt({
+  itemName,
+  size = 54,
+  disableTooltip = false,
+  selectedServer = null
+}) {
   const wrapRef = useRef(null);
   const [anchorRect, setAnchorRect] = useState(null);
   const [imgFailed, setImgFailed] = useState(false);
@@ -47,7 +52,13 @@ export default function ItemArt({ itemName, size = 54, disableTooltip = false })
           <line x1="32" y1="24" x2="32" y2="40" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
           <line x1="24" y1="32" x2="40" y2="32" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
         </svg>
-        {!disableTooltip && item && <ItemTooltipPortal item={item} anchorRect={anchorRect} />}
+        {!disableTooltip && item && (
+          <ItemTooltipPortal
+            item={item}
+            anchorRect={anchorRect}
+            selectedServer={selectedServer}
+          />
+        )}
       </div>
     );
   }
@@ -77,7 +88,13 @@ export default function ItemArt({ itemName, size = 54, disableTooltip = false })
           }
         }}
       />
-      {!disableTooltip && <ItemTooltipPortal item={item} anchorRect={anchorRect} />}
+      {!disableTooltip && (
+        <ItemTooltipPortal
+          item={item}
+          anchorRect={anchorRect}
+          selectedServer={selectedServer}
+        />
+      )}
     </div>
   );
 }

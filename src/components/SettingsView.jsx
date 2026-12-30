@@ -1,53 +1,48 @@
 import React from 'react';
 import buildVersion from '../data/buildVersion.json';
+import { useT } from '../i18n/translations';
 import { buildAlertLines, playAlertTone, previewVoiceClip, stopVoicePlayback } from '../utils/media';
-import { MIN } from '../utils/time';
+import { MIN, normalizeHHMM } from '../utils/time';
 
 const BUILD_VERSION_STR = `${Number(buildVersion?.major) || 1}.${String(Number(buildVersion?.minor) || 0).padStart(2, '0')}.${String(Number(buildVersion?.patch) || 0).padStart(3, '0')}`;
 
-const ALERT_DURATION_OPTIONS = [
-  { sec: 3, label: '3초' },
-  { sec: 5, label: '5초' },
-  { sec: 10, label: '10초' },
-  { sec: 30, label: '30초' },
-  { sec: 60, label: '1분' }
-];
-
-const CUT_MISS_DURATION_OPTIONS = [
-  { sec: 15, label: '15초' },
-  { sec: 30, label: '30초' },
-  { sec: 60, label: '1분' },
-  { sec: 120, label: '2분' },
-  { sec: 180, label: '3분' },
-  { sec: 300, label: '5분' }
-];
-
 const ALERT_CHIPS = [
-  { min: 0, label: '등장' },
-  { min: 1, label: '1분' },
-  { min: 2, label: '2분' },
-  { min: 3, label: '3분' },
-  { min: 5, label: '5분' }
+  { min: 0, labelKo: '등장', labelEn: 'Spawn' },
+  { min: 1, labelKo: '1분', labelEn: '1m' },
+  { min: 2, labelKo: '2분', labelEn: '2m' },
+  { min: 3, labelKo: '3분', labelEn: '3m' },
+  { min: 5, labelKo: '5분', labelEn: '5m' }
 ];
 
 const PRE_ALERT_OPTIONS = [
-  { sec: 1, label: '-1초' },
-  { sec: 3, label: '-3초' },
-  { sec: 5, label: '-5초' },
-  { sec: 10, label: '-10초' },
-  { sec: 0, label: 'OFF' }
+  { sec: 1, labelKo: '-1초', labelEn: '-1s' },
+  { sec: 3, labelKo: '-3초', labelEn: '-3s' },
+  { sec: 5, labelKo: '-5초', labelEn: '-5s' },
+  { sec: 10, labelKo: '-10초', labelEn: '-10s' },
+  { sec: 0, labelKo: 'OFF', labelEn: 'OFF' }
 ];
 
 const DELAY_ALERT_OPTIONS = [
-  { min: 60, label: '1시간(미만)' },
-  { min: 120, label: '2시간(미만)' },
-  { min: 0, label: 'OFF' }
+  { min: 60, labelKo: '1시간(미만)', labelEn: '< 1h' },
+  { min: 120, labelKo: '2시간(미만)', labelEn: '< 2h' },
+  { min: 0, labelKo: 'OFF', labelEn: 'OFF' }
 ];
 
-const VOICE_SPEED_OPTIONS = [
-  { val: 0, label: '느림' },
-  { val: 25, label: '보통' },
-  { val: 50, label: '빠름' }
+const ALERT_DURATION_OPTIONS = [
+  { sec: 3, labelKo: '3초', labelEn: '3s' },
+  { sec: 5, labelKo: '5초', labelEn: '5s' },
+  { sec: 10, labelKo: '10초', labelEn: '10s' },
+  { sec: 30, labelKo: '30초', labelEn: '30s' },
+  { sec: 60, labelKo: '1분', labelEn: '1m' }
+];
+
+const CUT_MISS_DURATION_OPTIONS = [
+  { sec: 15, labelKo: '15초', labelEn: '15s' },
+  { sec: 30, labelKo: '30초', labelEn: '30s' },
+  { sec: 60, labelKo: '1분', labelEn: '1m' },
+  { sec: 120, labelKo: '2분', labelEn: '2m' },
+  { sec: 180, labelKo: '3분', labelEn: '3m' },
+  { sec: 300, labelKo: '5분', labelEn: '5m' }
 ];
 
 export default function SettingsView({
@@ -57,6 +52,10 @@ export default function SettingsView({
   onUpdateSettings,
   onTestAlert
 }) {
+  const lang = settings.lang || 'ko';
+  const t = useT(lang);
+  const isEn = lang === 'en';
+
   const previewTarget = sampleBoss || {
     name: '오르펜',
     prob: 100,
@@ -106,11 +105,17 @@ export default function SettingsView({
     });
   };
 
+  const voiceSpeedOptions = [
+    { val: 0, label: t.slow },
+    { val: 25, label: t.normal },
+    { val: 50, label: t.fast }
+  ];
+
   return (
     <div className="settings-wrap">
       <div className="setting-group">
         <div className="setting-row">
-          <span className="setting-title">보스등장 알림</span>
+          <span className="setting-title">{t.setBossAlert}</span>
           <div className="setting-control">
             {ALERT_CHIPS.map((c) => (
               <button
@@ -119,14 +124,14 @@ export default function SettingsView({
                 className={`chip-toggle${settings.alertMins[c.min] ? ' active' : ''}`}
                 onClick={() => toggleAlertMin(c.min)}
               >
-                {c.label}
+                {isEn ? c.labelEn : c.labelKo}
               </button>
             ))}
           </div>
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">보스등장 미리 알림</span>
+          <span className="setting-title">{t.setPreAlert}</span>
           <div className="setting-control">
             {PRE_ALERT_OPTIONS.map((opt) => (
               <button
@@ -135,14 +140,14 @@ export default function SettingsView({
                 className={`chip-toggle${(settings.preAlertSec ?? 0) === opt.sec ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ preAlertSec: opt.sec })}
               >
-                {opt.label}
+                {isEn ? opt.labelEn : opt.labelKo}
               </button>
             ))}
           </div>
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">보스등장 대기 알림</span>
+          <span className="setting-title">{t.setDelayAlert}</span>
           <div className="setting-control">
             {DELAY_ALERT_OPTIONS.map((opt) => (
               <button
@@ -151,7 +156,7 @@ export default function SettingsView({
                 className={`chip-toggle${(settings.delayAlertMin ?? 0) === opt.min ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ delayAlertMin: opt.min })}
               >
-                {opt.label}
+                {isEn ? opt.labelEn : opt.labelKo}
               </button>
             ))}
           </div>
@@ -160,21 +165,21 @@ export default function SettingsView({
 
       <div className="setting-group">
         <div className="setting-row">
-          <span className="setting-title">알림 영역</span>
+          <span className="setting-title">{t.setAlertArea}</span>
           <div className="setting-control">
             <button
               type="button"
               className={`chip-toggle${alertArea.browser ? ' active' : ''}`}
               onClick={() => toggleAlertArea('browser')}
             >
-              브라우저
+              {t.browser}
             </button>
             <button
               type="button"
               className={`chip-toggle${alertArea.system ? ' active' : ''}`}
               onClick={() => toggleAlertArea('system')}
             >
-              시스템
+              {t.system}
             </button>
             <button
               type="button"
@@ -187,7 +192,7 @@ export default function SettingsView({
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">알림 표시 내용</span>
+          <span className="setting-title">{t.setAlertContent}</span>
           <div className="setting-control">
             <div className="seg-group">
               <button
@@ -195,14 +200,14 @@ export default function SettingsView({
                 className={`seg-btn${settings.alertContent === 'remain' ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ alertContent: 'remain' })}
               >
-                남은시간
+                {t.remainOnly}
               </button>
               <button
                 type="button"
                 className={`seg-btn${settings.alertContent === 'full' ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ alertContent: 'full' })}
               >
-                보스이름+남은시간
+                {t.bossAndRemain}
               </button>
               <button
                 type="button"
@@ -213,7 +218,7 @@ export default function SettingsView({
               </button>
             </div>
             <button className="btn" type="button" onClick={() => onTestAlert(previewMin)}>
-              미리보기
+              {t.preview}
             </button>
           </div>
         </div>
@@ -232,15 +237,15 @@ export default function SettingsView({
             </div>
             {previewMin === 0 && (
               <div className="win-toast-actions">
-                <span className="btn btn-cut toast-action-btn">컷</span>
-                <span className="btn btn-miss toast-action-btn">멍</span>
+                <span className="btn btn-cut toast-action-btn">{t.cut}</span>
+                <span className="btn btn-miss toast-action-btn">{t.miss}</span>
               </div>
             )}
           </div>
         </div>
 
         <div className={`setting-row${isAlertDurationDisabled ? ' is-disabled-row' : ''}`}>
-          <span className="setting-title">알림 표시 시간</span>
+          <span className="setting-title">{t.setAlertDuration}</span>
           <div className="setting-control">
             {ALERT_DURATION_OPTIONS.map((opt) => (
               <button
@@ -250,7 +255,7 @@ export default function SettingsView({
                 className={`chip-toggle${(settings.alertDurationSec ?? 10) === opt.sec ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ alertDurationSec: opt.sec })}
               >
-                {opt.label}
+                {isEn ? opt.labelEn : opt.labelKo}
               </button>
             ))}
             <span className="auto-chip-wrap">
@@ -262,17 +267,19 @@ export default function SettingsView({
                   onUpdateSettings({ alertDurationAuto: !settings.alertDurationAuto })
                 }
               >
-                자동
+                {t.auto}
               </button>
               <span className="fast-hover-tooltip" role="tooltip">
-                보스 동시 등장 시 음성 재생이 끝날 때까지 팝업창이 유지됩니다
+                {isEn
+                  ? 'Keeps popup visible until simultaneous boss voice playback finishes'
+                  : '보스 동시 등장 시 음성 재생이 끝날 때까지 팝업창이 유지됩니다'}
               </span>
             </span>
           </div>
         </div>
 
         <div className={`setting-row${isAlertAreaOff ? ' is-disabled-row' : ''}`}>
-          <span className="setting-title">컷멍 표시 시간</span>
+          <span className="setting-title">{t.setCutMissDuration}</span>
           <div className="setting-control">
             {CUT_MISS_DURATION_OPTIONS.map((opt) => (
               <button
@@ -282,14 +289,53 @@ export default function SettingsView({
                 className={`chip-toggle${(settings.cutMissDurationSec ?? 60) === opt.sec ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ cutMissDurationSec: opt.sec })}
               >
-                {opt.label}
+                {isEn ? opt.labelEn : opt.labelKo}
               </button>
             ))}
           </div>
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">알림 소리</span>
+          <span className="setting-title">{t.setDnd}</span>
+          <div className="setting-control">
+            <div className={`dnd-range-group${settings.dndEnabled ? '' : ' dimmed'}`}>
+              <input
+                type="time"
+                className="dnd-time-input tabular"
+                value={settings.dndStart || '00:00'}
+                disabled={!settings.dndEnabled}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    dndStart: normalizeHHMM(e.target.value, settings.dndStart || '00:00')
+                  })
+                }
+              />
+              <span className="dnd-tilde">~</span>
+              <input
+                type="time"
+                className="dnd-time-input tabular"
+                value={settings.dndEnd || '07:00'}
+                disabled={!settings.dndEnabled}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    dndEnd: normalizeHHMM(e.target.value, settings.dndEnd || '07:00')
+                  })
+                }
+              />
+            </div>
+            <label className="toggle-switch">
+              <input
+                type="checkbox"
+                checked={Boolean(settings.dndEnabled)}
+                onChange={(e) => onUpdateSettings({ dndEnabled: e.target.checked })}
+              />
+              <span className="toggle-track" />
+            </label>
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <span className="setting-title">{t.setSound}</span>
           <div className="setting-control">
             <div className={`vol-control${settings.sound ? '' : ' dimmed'}`}>
               <input
@@ -324,7 +370,7 @@ export default function SettingsView({
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">음성 알림</span>
+          <span className="setting-title">{t.setVoice}</span>
           <div className="setting-control">
             <span className={`auto-chip-wrap${settings.voice ? '' : ' dimmed'}`}>
               <button
@@ -332,14 +378,16 @@ export default function SettingsView({
                 className={`chip-toggle${settings.focusDucking ? ' active' : ''}`}
                 onClick={() => onUpdateSettings({ focusDucking: !settings.focusDucking })}
               >
-                집중 모드
+                {t.focusMode}
               </button>
               <span className="fast-hover-tooltip align-left" role="tooltip">
-                음성 알림 재생 시 다른 알림 소리를 줄이고 음성을 강조하는 사운드 더킹
+                {isEn
+                  ? 'Sound ducking lowers other alert sounds and boosts voice clarity'
+                  : '음성 알림 재생 시 다른 알림 소리를 줄이고 음성을 강조하는 사운드 더킹'}
               </span>
             </span>
             <div className={`seg-group${settings.voice ? '' : ' dimmed'}`}>
-              {VOICE_SPEED_OPTIONS.map((sp) => (
+              {voiceSpeedOptions.map((sp) => (
                 <button
                   key={sp.val}
                   type="button"
@@ -424,12 +472,12 @@ export default function SettingsView({
 
       <div className="setting-group">
         <div className="setting-row">
-          <span className="setting-title">글자 크기</span>
+          <span className="setting-title">{t.setFontSize}</span>
           <div className="seg-group">
             {[
-              { val: 'sm', label: '작게' },
-              { val: 'md', label: '보통' },
-              { val: 'lg', label: '크게' }
+              { val: 'sm', label: t.small },
+              { val: 'md', label: t.medium },
+              { val: 'lg', label: t.large }
             ].map((f) => (
               <button
                 key={f.val}
@@ -444,21 +492,41 @@ export default function SettingsView({
         </div>
 
         <div className="setting-row">
-          <span className="setting-title">테마 설정</span>
+          <span className="setting-title">{t.setTheme}</span>
           <div className="seg-group">
             <button
               type="button"
               className={`seg-btn${settings.theme === 'dark' ? ' active' : ''}`}
               onClick={() => onUpdateSettings({ theme: 'dark' })}
             >
-              다크모드
+              {t.darkMode}
             </button>
             <button
               type="button"
               className={`seg-btn${settings.theme === 'spreadsheet' ? ' active' : ''}`}
               onClick={() => onUpdateSettings({ theme: 'spreadsheet' })}
             >
-              스프레드시트
+              {t.spreadsheetMode}
+            </button>
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <span className="setting-title">{t.setLanguage}</span>
+          <div className="seg-group">
+            <button
+              type="button"
+              className={`seg-btn${lang === 'ko' ? ' active' : ''}`}
+              onClick={() => onUpdateSettings({ lang: 'ko' })}
+            >
+              한국어
+            </button>
+            <button
+              type="button"
+              className={`seg-btn${lang === 'en' ? ' active' : ''}`}
+              onClick={() => onUpdateSettings({ lang: 'en' })}
+            >
+              English
             </button>
           </div>
         </div>

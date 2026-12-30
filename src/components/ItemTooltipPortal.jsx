@@ -31,7 +31,7 @@ function PriceValue({ entry }) {
   );
 }
 
-export default function ItemTooltipPortal({ item, anchorRect }) {
+export default function ItemTooltipPortal({ item, anchorRect, selectedServer = null }) {
   const tipRef = useRef(null);
   const [pos, setPos] = useState({ left: -9999, top: -9999, ready: false });
   const [liveData, setLiveData] = useState(null);
@@ -98,10 +98,18 @@ export default function ItemTooltipPortal({ item, anchorRect }) {
   const tradable = Boolean(flags & 2);
   const tradableWorld = Boolean(flags & 4);
 
-  // Merge live Open API price over archived snapshot
+  // Merge live Open API price over archived snapshot, prioritizing the selected server/world
   const priceSource = liveData?.price || item.p || {};
   const rankList = liveData?.rank?.length ? liveData.rank : item.r || [];
   const isLive = Boolean(liveData?.live);
+
+  const selectedWorldName = selectedServer?.world || '';
+  const selectedRankEntry = selectedWorldName
+    ? rankList.find((r) => String(r[0] || '').includes(selectedWorldName))
+    : null;
+  const effectiveNowEntry = selectedRankEntry
+    ? [selectedRankEntry[1], selectedRankEntry[0], selectedRankEntry[2]]
+    : priceSource.now;
 
   // 31-day rolling daily-average lowest traded price (22-world lowest representative)
   const history31d = liveData?.history31d || null;
@@ -238,7 +246,12 @@ export default function ItemTooltipPortal({ item, anchorRect }) {
         {/* RIGHT COLUMN: 시세 정보 + 서버별 현 최저가 비교 */}
         <div className="tt-right">
           <div className="tt-section-bar tt-section-bar-flex">
-            <span>시세 정보</span>
+            <span>
+              시세 정보
+              {selectedServer?.world ? (
+                <span className="tt-server-tag"> · {selectedServer.world} {selectedServer.num}</span>
+              ) : null}
+            </span>
             <span className={`tt-live-pill${isLive ? ' live' : ''}`}>
               {loadingLive ? '조회중' : isLive ? '실시간 · 5분 캐시' : '아카이브'}
             </span>
@@ -246,8 +259,10 @@ export default function ItemTooltipPortal({ item, anchorRect }) {
 
           <div className="tt-price-table">
             <div className="tt-price-row">
-              <span className="tt-price-k">현 최저가</span>
-              <PriceValue entry={priceSource.now} />
+              <span className="tt-price-k">
+                {selectedServer?.world ? `${selectedServer.world} 현 최저가` : '현 최저가'}
+              </span>
+              <PriceValue entry={effectiveNowEntry} />
             </div>
             <div className="tt-price-row">
               <span className="tt-price-k">최저 거래단가</span>
@@ -279,8 +294,14 @@ export default function ItemTooltipPortal({ item, anchorRect }) {
             ) : (
               rankList.map((r, idx) => {
                 const [svrName, price, isWorld] = r;
+                const isSelectedRow = Boolean(
+                  selectedWorldName && String(svrName || '').includes(selectedWorldName)
+                );
                 return (
-                  <div key={`${svrName}_${idx}`} className="tt-rank-row">
+                  <div
+                    key={`${svrName}_${idx}`}
+                    className={`tt-rank-row${isSelectedRow ? ' is-selected-server' : ''}`}
+                  >
                     <span className="tt-rank-left">
                       <span className="tt-rank-num tabular">{idx + 1}</span>
                       <span className="tt-rank-svr">

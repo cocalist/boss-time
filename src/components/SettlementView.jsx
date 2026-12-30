@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GRADE_META, findItemByName, getItemIconUrls, searchItems } from '../data/catalog';
+import { useT } from '../i18n/translations';
 import { formatDateISO, formatHMS, formatNumber, pad } from '../utils/time';
 
 const GOLD_DICE_WAIT_MS = 3 * 24 * 3600 * 1000; // 3 days (72 hours)
@@ -129,7 +130,15 @@ function FilterAutocompleteInput({ label, value, onChange, getCandidates }) {
   );
 }
 
-export function SettlementFilterBar({ settlements, filters, onChangeFilter, onClearFilters }) {
+export function SettlementFilterBar({
+  settlements,
+  filters,
+  selectedServer = null,
+  lang = 'ko',
+  onChangeFilter,
+  onClearFilters
+}) {
+  const t = useT(lang);
   const getBossCandidates = useCallback(
     (q) =>
       [...new Set(settlements.map((s) => s.bossName))]
@@ -175,26 +184,34 @@ export function SettlementFilterBar({ settlements, filters, onChangeFilter, onCl
     <div className="filter-bar">
       <div className="filter-grid">
         <FilterAutocompleteInput
-          label="보스 이름"
+          label={t.bossFilterLabel}
           value={filters.boss}
           onChange={(v) => onChangeFilter('boss', v)}
           getCandidates={getBossCandidates}
         />
         <FilterAutocompleteInput
-          label="아이템 이름"
+          label={t.itemName}
           value={filters.item}
           onChange={(v) => onChangeFilter('item', v)}
           getCandidates={getItemCandidates}
         />
         <FilterAutocompleteInput
-          label="참여자"
+          label={t.participant}
           value={filters.participant}
           onChange={(v) => onChangeFilter('participant', v)}
           getCandidates={getParticipantCandidates}
         />
         <button className="btn" type="button" onClick={onClearFilters}>
-          초기화
+          {t.reset}
         </button>
+        {selectedServer?.world && (
+          <span
+            className="settle-server-pill tabular"
+            title={`${selectedServer.world} ${selectedServer.num} ${t.selectedServerPrice}`}
+          >
+            {selectedServer.world} {selectedServer.num}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -491,6 +508,8 @@ export default function SettlementView({
   expandedBidIds,
   currentUser,
   recentCutBosses = [],
+  selectedServer = null,
+  lang = 'ko',
   nowMs = Date.now(),
   viewMode = 'max',
   paneRef,
@@ -968,7 +987,11 @@ export default function SettlementView({
                       )}
 
                       <div className="item-thumb-settle settle-dim">
-                        <ItemArt itemName={item.itemName} size={52} />
+                        <ItemArt
+                          itemName={item.itemName}
+                          size={52}
+                          selectedServer={selectedServer}
+                        />
                       </div>
 
                       <div className="settle-main-col">
