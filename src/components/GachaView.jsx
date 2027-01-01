@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n/translations';
 import { formatRemain, getMsUntilNextGachaReset } from '../utils/time';
-import { HoloPokemonCard, MiniCardCylinderTicker } from './GachaCardCore';
+import {
+  HoloPokemonCard,
+  MiniCardCylinderTicker,
+  generateTutorialDemoCards,
+  resolveCardForDirection
+} from './GachaCardCore';
 
 export default function GachaView({
   lang = 'ko',
@@ -10,17 +15,74 @@ export default function GachaView({
   round,
   history = [],
   subscriptionBonusDays = 0,
+  tutorialDemoActive = false,
   onPickCard,
+  onLaunchMiniFly,
   onResetTest,
   onOpenShowcase
 }) {
   const t = useT(lang);
   const [justRevealedSlot, setJustRevealedSlot] = useState(null);
   const [bannerPhase, setBannerPhase] = useState('hidden'); // 'hidden' | 'in' | 'out'
+  const [demoState, setDemoState] = useState(null); // { cards, pickedSlot, revealAll, justRevealedSlot }
   const burstTimerRef = useRef(null);
+  const flyLaunchTimerRef = useRef(null);
   const bannerInTimerRef = useRef(null);
   const bannerOutTimerRef = useRef(null);
   const bannerHideTimerRef = useRef(null);
+
+  // Tutorial Step 3 live 2-second repeating random card draw demo (does not affect real user draw!)
+  useEffect(() => {
+    if (!tutorialDemoActive) {
+      setDemoState(null);
+      return undefined;
+    }
+
+    let cycle = 0;
+    let flipTimer = null;
+    let revealOthersTimer = null;
+    const dirs = ['right', 'left', 'up', 'down'];
+
+    const runCycle = () => {
+      clearTimeout(flipTimer);
+      clearTimeout(revealOthersTimer);
+      const demoCards = generateTutorialDemoCards(cycle);
+      const pickSlot = Math.floor(Math.random() * 3);
+      const dir = dirs[Math.floor(Math.random() * dirs.length)];
+      cycle += 1;
+
+      setDemoState({
+        cards: demoCards,
+        pickedSlot: null,
+        revealAll: false,
+        justRevealedSlot: null
+      });
+
+      flipTimer = setTimeout(() => {
+        const updated = demoCards.map((c, idx) =>
+          idx === pickSlot ? { ...c, flipDir: dir } : c
+        );
+        setDemoState({
+          cards: updated,
+          pickedSlot: pickSlot,
+          revealAll: false,
+          justRevealedSlot: pickSlot
+        });
+        revealOthersTimer = setTimeout(() => {
+          setDemoState((prev) => (prev ? { ...prev, revealAll: true } : prev));
+        }, 620);
+      }, 220);
+    };
+
+    runCycle();
+    const intervalId = setInterval(runCycle, 2000);
+    return () => {
+      clearInterval(intervalId);
+      clearTimeout(flipTimer);
+      clearTimeout(revealOthersTimer);
+      setDemoState(null);
+    };
+  }, [tutorialDemoActive]);
 
   const clearBannerTimers = () => {
     clearTimeout(bannerInTimerRef.current);
@@ -31,41 +93,59 @@ export default function GachaView({
   useEffect(
     () => () => {
       clearTimeout(burstTimerRef.current);
+      clearTimeout(flyLaunchTimerRef.current);
       clearBannerTimers();
     },
     []
   );
 
-  // Reset burst & reward banner when daily cycle or test reset runs
+  // Reset burst, flight & reward banner ONLY when returning to unpicked state (daily 5AM reset or test reset)
   useEffect(() => {
-    setJustRevealedSlot(null);
     if (round?.pickedSlot === null) {
+      setJustRevealedSlot(null);
+      clearTimeout(flyLaunchTimerRef.current);
       clearBannerTimers();
       setBannerPhase('hidden');
     }
   }, [round?.cycleKey, round?.pickedSlot]);
 
-  const handleRevealSlot = (slotIdx) => {
-    if (round?.pickedSlot !== null) return;
-    const picked = round?.cards?.[slotIdx];
+  const handleRevealSlot = (slotIdx, cardRect, flipDir = 'right') => {
+    if (tutorialDemoActive || round?.pickedSlot !== null) return;
+    const rawCard = round?.cards?.[slotIdx];
+    const picked = resolveCardForDirection(rawCard, flipDir);
     const grade = picked?.grade;
+    // Heroic: 1x 360 spin (840ms), Legend: 2x 360 spin (1040ms), Mythic & Unique: 3x 360 spin (1220ms)
     const flipDurationMs =
-      grade === 'unique'
-        ? 1300
-        : grade === 'mythic'
-          ? 1160
-          : grade === 'legend'
-            ? 960
+      grade === 'unique' || grade === 'mythic'
+        ? 1220
+        : grade === 'legend'
+          ? 1040
+          : grade === 'heroic'
+            ? 840
             : 680;
 
     setJustRevealedSlot(slotIdx);
-    onPickCard?.(slotIdx);
+    onPickCard?.(slotIdx, flipDir);
     clearTimeout(burstTimerRef.current);
     burstTimerRef.current = setTimeout(() => {
       setJustRevealedSlot(null);
     }, flipDurationMs + 100);
 
-    // Item #6: Show subscription reward banner with fade-in -> fade-out ONLY AFTER card flip finishes
+    // Launch upward curved flight to TopNav miniature card right after reveal spin lands
+    clearTimeout(flyLaunchTimerRef.current);
+    if (picked && cardRect) {
+      const snapRect = {
+        left: cardRect.left,
+        top: cardRect.top,
+        width: cardRect.width,
+        height: cardRect.height
+      };
+      flyLaunchTimerRef.current = setTimeout(() => {
+        onLaunchMiniFly?.(picked, snapRect);
+      }, flipDurationMs + 220);
+    }
+
+    // Show subscription reward banner with fade-in -> fade-out ONLY AFTER card flip finishes
     clearBannerTimers();
     setBannerPhase('hidden');
     if (picked?.reward) {
@@ -95,11 +175,15 @@ export default function GachaView({
     [lang]
   );
 
-  const cards = round?.cards || [];
-  const pickedSlot = round?.pickedSlot ?? null;
-  const revealAll = Boolean(round?.revealAll);
-  const lastRewardBanner = round?.lastRewardBanner || null;
+  const isDemo = Boolean(tutorialDemoActive && demoState);
+  const cards = isDemo ? demoState.cards : round?.cards || [];
+  const pickedSlot = isDemo ? demoState.pickedSlot : round?.pickedSlot ?? null;
+  const revealAll = isDemo ? Boolean(demoState.revealAll) : Boolean(round?.revealAll);
+  const activeJustRevealed = isDemo ? demoState.justRevealedSlot : justRevealedSlot;
+  const lastRewardBanner = isDemo ? null : round?.lastRewardBanner || null;
   const resetCountdown = `(-${formatRemain(getMsUntilNextGachaReset(nowMs))})`;
+  const hasLuckySeatRound = cards.some((c) => c?.isLuckySeat);
+  const isUniqueDrawn = Boolean(pickedSlot !== null && cards[pickedSlot]?.grade === 'unique');
 
   return (
     <div className="content-wrap gacha-wrap">
@@ -153,43 +237,46 @@ export default function GachaView({
         </div>
       </div>
 
-      {lastRewardBanner && bannerPhase !== 'hidden' && (
-        <div
-          className={`gacha-reward-banner grade-${lastRewardBanner.grade} phase-${bannerPhase}`}
-        >
-          <span className="gacha-reward-tag">{t.gachaRewardGranted}</span>
-          <span className="gacha-reward-name">{lastRewardBanner.itemName}</span>
-          <span className="gacha-reward-days">{lastRewardBanner.rewardLabel}</span>
-        </div>
-      )}
+      <div className="gacha-stage-wrap">
+        {lastRewardBanner && bannerPhase !== 'hidden' && (
+          <div
+            className={`gacha-reward-banner grade-${lastRewardBanner.grade} phase-${bannerPhase}`}
+          >
+            <span className="gacha-reward-tag">{t.gachaRewardGranted}</span>
+            <span className="gacha-reward-name">{lastRewardBanner.itemName}</span>
+            <span className="gacha-reward-days">{lastRewardBanner.rewardLabel}</span>
+          </div>
+        )}
 
-      <div className="gacha-stage-grid">
-        {cards.map((card, idx) => {
-          const isPicked = pickedSlot === idx;
-          const isFlipped = isPicked || revealAll;
-          const isDimmed = pickedSlot !== null && !isPicked;
-          return (
-            <HoloPokemonCard
-              key={card.uid || `${round?.cycleKey}_${idx}`}
-              card={card}
-              flipped={isFlipped}
-              selected={isPicked}
-              dimmed={isDimmed}
-              interactiveDrag={pickedSlot === null}
-              justRevealed={justRevealedSlot === idx}
-              lang={lang}
-              selectedServer={selectedServer}
-              onReveal={() => handleRevealSlot(idx)}
-            />
-          );
-        })}
+        <div
+          className={`gacha-stage-grid${hasLuckySeatRound ? ' has-lucky-gold-bg' : ''}${isUniqueDrawn ? ' has-unique-double-gold' : ''}`}
+        >
+          {cards.map((card, idx) => {
+            const isPicked = pickedSlot === idx;
+            const isFlipped = isPicked || revealAll;
+            const isDimmed = pickedSlot !== null && !isPicked;
+            return (
+              <HoloPokemonCard
+                key={card.uid || `${round?.cycleKey}_${idx}`}
+                card={card}
+                flipped={isFlipped}
+                selected={isPicked}
+                dimmed={isDimmed}
+                interactiveDrag={!isDemo && pickedSlot === null}
+                justRevealed={activeJustRevealed === idx}
+                lang={lang}
+                selectedServer={selectedServer}
+                onReveal={(rect, dir) => handleRevealSlot(idx, rect, dir)}
+              />
+            );
+          })}
+        </div>
       </div>
 
-      {pickedSlot === null && (
-        <div className="gacha-controls">
-          <span className="gacha-prompt">{t.gachaPickPrompt}</span>
-        </div>
-      )}
+      {/* Always keep .gacha-controls space reserved so the bottom mini-card ticker never shifts upward */}
+      <div className={`gacha-controls${pickedSlot !== null ? ' is-hidden' : ''}`}>
+        <span className="gacha-prompt">{t.gachaPickPrompt}</span>
+      </div>
 
       {/* Item #5: 1/4-size previously drawn cards scrolling infinitely right-to-left */}
       {history.length > 0 && (

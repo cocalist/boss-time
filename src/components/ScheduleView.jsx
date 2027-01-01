@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GRADE_META, getItemIconUrls, searchItems } from '../data/catalog';
+import { GRADE_META, getItemIconUrls, getWorldGroupId, searchItems } from '../data/catalog';
 import { useT } from '../i18n/translations';
 import {
   MIN,
@@ -32,6 +32,7 @@ function BossCard({
   isFilterDim = false,
   onToggleExpand,
   onToggleMute,
+  onToggleHide,
   onUpdateRegion,
   onCut,
   onMiss,
@@ -198,81 +199,133 @@ function BossCard({
 
   return (
     <div
-      className={`boss-card-shell boss-card-stagger${isDissolving ? ' is-dissolving' : ''}${boss.muted ? ' is-muted-boss' : ''}`}
+      className={`boss-card-shell boss-card-stagger${isDissolving ? ' is-dissolving' : ''}${boss.muted ? ' is-muted-boss' : ''}${boss.hidden ? ' is-hidden-boss' : ''}`}
       style={{ '--stagger-idx': staggerIndex }}
       data-boss-id={boss.id}
     >
-      <button
-        className={`boss-bell-tab${boss.isWorldBoss ? ' is-world-boss' : ''}${boss.muted ? ' muted' : ' active'}`}
+      {/* Item #3: Right-side 3-icon sliding action tray: Bell (Mute) -> Eye (Hide) -> Gear (Settings) */}
+      <div
+        className={`boss-right-tabs${boss.isWorldBoss ? ' is-world-boss' : ''}`}
         data-category={bossCategory}
-        type="button"
-        title={boss.muted ? '알림 무음 상태 (클릭하여 알림 켜기)' : '알림 받는 보스 (클릭하여 무음 전환)'}
-        aria-label={boss.muted ? '보스 알림 켜기' : '보스 알림 끄기'}
-        aria-pressed={!boss.muted}
-        onClick={() => {
-          onInteraction();
-          onToggleMute?.(boss.id);
-        }}
       >
-        {boss.muted ? (
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
-            <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
-            <path d="M18 8a6 6 0 0 0-9.33-5" />
-            <line x1="2" y1="2" x2="22" y2="22" />
-          </svg>
-        ) : (
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-        )}
-      </button>
-
-      <button
-        className={`boss-gear-tab${boss.isWorldBoss ? ' is-world-boss' : ''}`}
-        data-category={bossCategory}
-        type="button"
-        title="보스 설정"
-        aria-label="보스 설정"
-        onClick={() => {
-          onInteraction();
-          onOpenGear(boss.id);
-        }}
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <button
+          className={`boss-side-icon-btn boss-bell-btn${boss.muted ? ' muted' : ' active'}`}
+          type="button"
+          title={boss.muted ? '알림 무음 상태 (클릭하여 알림 켜기)' : '알림 받는 보스 (클릭하여 무음 전환)'}
+          aria-label={boss.muted ? '보스 알림 켜기' : '보스 알림 끄기'}
+          aria-pressed={!boss.muted}
+          onClick={() => {
+            onInteraction();
+            onToggleMute?.(boss.id);
+          }}
         >
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      </button>
+          {boss.muted ? (
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+              <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+              <path d="M18 8a6 6 0 0 0-9.33-5" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+          ) : (
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          className={`boss-side-icon-btn boss-eye-btn${boss.hidden ? ' is-hidden' : ''}`}
+          type="button"
+          title={
+            boss.hidden
+              ? '숨김 해제 (클릭하여 다시 노출 및 알림 허용)'
+              : '카드 숨기기 (스케줄에서 숨기고 알림 끄기)'
+          }
+          aria-label={boss.hidden ? '보스 카드 숨김 해제' : '보스 카드 숨기기'}
+          aria-pressed={Boolean(boss.hidden)}
+          onClick={() => {
+            onInteraction();
+            onToggleHide?.(boss.id);
+          }}
+        >
+          {boss.hidden ? (
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          ) : (
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          className="boss-side-icon-btn boss-gear-btn"
+          type="button"
+          title="보스 설정"
+          aria-label="보스 설정"
+          onClick={() => {
+            onInteraction();
+            onOpenGear(boss.id);
+          }}
+        >
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
 
       <div
         className={`boss-card${boss.expanded ? ' expanded' : ''}${boss.isWorldBoss ? ' is-world-boss' : ''}${actionDimmed ? ' action-dimmed' : ''}${isJustAbsorbed ? ' boss-card-absorbed' : ''}${isFilterMatch ? ' is-filter-match' : ''}${isFilterDim ? ' is-filter-dim' : ''}`}
@@ -512,29 +565,133 @@ function BossCard({
   );
 }
 
-function ScheduleBossFilter({ bosses = [], value, onChange, lang = 'ko' }) {
+const SCHED_SEARCH_HISTORY_KEY = 'boss_time_sched_searches_v1';
+const POPULAR_SEARCH_TERMS = ['오르펜', '여왕개미', '드래곤 비스트', '기란', '오렌', '아덴', '자켄'];
+
+function loadRecentSearches() {
+  try {
+    const raw = localStorage.getItem(SCHED_SEARCH_HISTORY_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((s) => typeof s === 'string' && s.trim()) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function ScheduleBossFilter({ bosses = [], recentCutBosses = [], value, onChange, lang = 'ko' }) {
   const t = useT(lang);
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [idx, setIdx] = useState(0);
   const [anchorRect, setAnchorRect] = useState(null);
+  const [boxWidth, setBoxWidth] = useState(154);
+  const [recentSearches, setRecentSearches] = useState(() => loadRecentSearches());
+  const [slotIdx, setSlotIdx] = useState(0);
+  const [slotAnimated, setSlotAnimated] = useState(false);
   const wrapRef = useRef(null);
+  const mirrorRef = useRef(null);
 
+  const basePlaceholder = lang === 'en' ? 'Search boss or region' : '보스 또는 지역 검색';
+
+  const slotTerms = useMemo(() => {
+    const pool = [basePlaceholder, ...recentSearches.slice(0, 5), ...POPULAR_SEARCH_TERMS];
+    return [...new Set(pool)];
+  }, [basePlaceholder, recentSearches]);
+
+  // Item #5: On focus/blur, stay completely static (no motion) and only start 2s slot motion AFTER 2 full seconds
+  useEffect(() => {
+    setSlotAnimated(false);
+    if (value || focused || slotTerms.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setSlotAnimated(true);
+      setSlotIdx((prev) => (prev + 1) % slotTerms.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [value, focused, slotTerms.length]);
+
+  // Fluidly expand & shrink search box width based on typed text length
+  useEffect(() => {
+    if (!mirrorRef.current) return;
+    const textW = mirrorRef.current.offsetWidth || 0;
+    const desired = Math.max(154, Math.min(360, textW + (value ? 34 : 22)));
+    setBoxWidth(desired);
+  }, [value, basePlaceholder]);
+
+  const recordSearchTerm = useCallback((rawTerm) => {
+    const clean = String(rawTerm || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (clean.length === 0) return;
+    setRecentSearches((prev) => {
+      const next = [...clean.reverse(), ...prev.filter((x) => !clean.includes(x))].slice(0, 8);
+      try {
+        localStorage.setItem(SCHED_SEARCH_HISTORY_KEY, JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
+  }, []);
+
+  // Active token after the last comma so comma-separated multi-boss/region autocomplete works seamlessly
+  const lastCommaIdx = (value || '').lastIndexOf(',');
+  const activeToken = (lastCommaIdx >= 0 ? value.slice(lastCommaIdx + 1) : value || '')
+    .trim()
+    .toLowerCase();
+
+  // Order: 1) Recently cut bosses in exact recent-cut order -> 2) Other bosses (가나다) -> 3) Regions
   const items = useMemo(() => {
     if (!open) return [];
-    const q = (value || '').trim().toLowerCase();
     const seen = new Set();
     const out = [];
+
+    // 1. Recently cut bosses FIRST in exact recent-cut order
+    for (const rc of recentCutBosses) {
+      if (!rc?.name || seen.has(rc.name)) continue;
+      if (activeToken && !rc.name.toLowerCase().includes(activeToken)) continue;
+      seen.add(rc.name);
+      out.push({
+        label: rc.name,
+        color: (GRADE_META[rc.grade] || GRADE_META.heroic).color
+      });
+    }
+
+    // 2. Remaining bosses from pool sorted 가나다
+    const remainingBosses = [];
     for (const b of bosses) {
       if (!b.name || seen.has(b.name)) continue;
-      if (q && !b.name.toLowerCase().includes(q)) continue;
+      if (activeToken && !b.name.toLowerCase().includes(activeToken)) continue;
       seen.add(b.name);
-      out.push({
+      remainingBosses.push({
         label: b.name,
         color: (GRADE_META[b.grade] || GRADE_META.heroic).color
       });
     }
-    return out.sort((a, b) => a.label.localeCompare(b.label, 'ko')).slice(0, 30);
-  }, [open, value, bosses]);
+    remainingBosses.sort((a, b) => a.label.localeCompare(b.label, 'ko'));
+    out.push(...remainingBosses);
+
+    // 3. Matching regions (extract both full region & top territory like '기란', '오렌', '아덴')
+    if (activeToken) {
+      const regionSet = new Set();
+      for (const b of bosses) {
+        if (!b.region) continue;
+        const full = b.region.trim();
+        const major = full.split('/')[0].trim();
+        if (major && major.toLowerCase().includes(activeToken)) regionSet.add(major);
+        if (full && full.toLowerCase().includes(activeToken)) regionSet.add(full);
+      }
+      [...regionSet]
+        .sort((a, b) => a.localeCompare(b, 'ko'))
+        .forEach((reg) => {
+          if (!seen.has(reg)) {
+            seen.add(reg);
+            out.push({ label: reg, color: '#38BDF8' });
+          }
+        });
+    }
+
+    return out.slice(0, 32);
+  }, [open, activeToken, bosses, recentCutBosses]);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -545,20 +702,47 @@ function ScheduleBossFilter({ bosses = [], value, onChange, lang = 'ko' }) {
   };
 
   const commit = (chosen) => {
-    onChange(chosen);
+    const prefix = lastCommaIdx >= 0 ? `${value.slice(0, lastCommaIdx + 1)} ` : '';
+    const nextVal = `${prefix}${chosen}`;
+    onChange(nextVal);
+    recordSearchTerm(chosen);
     setOpen(false);
   };
 
+  const activeSlotText = slotTerms[slotIdx % slotTerms.length] || basePlaceholder;
+  const showSlotPlaceholder = !value && !focused;
+
   return (
     <>
-      <div className="filter-field sched-boss-filter" ref={wrapRef}>
-        <span className="filter-field-label">{t.bossFilterLabel}</span>
+      <div
+        className="filter-field sched-boss-filter"
+        ref={wrapRef}
+        style={{ width: `${boxWidth}px` }}
+      >
+        <span ref={mirrorRef} className="sched-filter-mirror" aria-hidden="true">
+          {value || basePlaceholder}
+        </span>
+
+        {showSlotPlaceholder && (
+          <div className="sched-slot-placeholder" aria-hidden="true">
+            <span
+              key={slotAnimated ? `${slotIdx}_${activeSlotText}` : 'static'}
+              className={`sched-slot-item${slotAnimated ? ' is-animated' : ''}`}
+            >
+              {activeSlotText}
+            </span>
+          </div>
+        )}
+
         <input
           type="text"
           value={value}
-          placeholder={t.bossFilterPlaceholder}
+          placeholder={focused ? basePlaceholder : ''}
           autoComplete="off"
-          onFocus={openPortal}
+          onFocus={() => {
+            setFocused(true);
+            openPortal();
+          }}
           onChange={(e) => {
             onChange(e.target.value);
             openPortal();
@@ -577,11 +761,18 @@ function ScheduleBossFilter({ bosses = [], value, onChange, lang = 'ko' }) {
               e.preventDefault();
               const chosen = items[idx] || items[0];
               if (chosen) commit(chosen.label);
+            } else if (e.key === 'Enter') {
+              recordSearchTerm(value);
+              setOpen(false);
             } else if (e.key === 'Escape') {
               setOpen(false);
             }
           }}
-          onBlur={() => setTimeout(() => setOpen(false), 130)}
+          onBlur={() => {
+            setFocused(false);
+            if (value.trim()) recordSearchTerm(value);
+            setTimeout(() => setOpen(false), 130);
+          }}
         />
         {value && (
           <button
@@ -614,13 +805,19 @@ export function ServerOpenBar({
   onResetAll,
   showWorldBosses,
   onToggleWorldBosses,
+  showHiddenBosses = false,
+  hiddenBossCount = 0,
+  onToggleHiddenBosses,
   bossFilter = '',
   onChangeBossFilter,
   filterBossPool = [],
+  recentCutBosses = [],
   primaryServer,
   extraServers = [],
   activeServerId = 'primary',
+  favoriteServerId = 'primary',
   onSelectServer,
+  onSetFavoriteServer,
   onOpenServerModal
 }) {
   const t = useT(lang);
@@ -659,9 +856,25 @@ export function ServerOpenBar({
           >
             {t.worldBoss}
           </button>
+          <button
+            type="button"
+            className={`btn btn-hidden-toggle${showHiddenBosses ? ' active' : ''}`}
+            title={
+              showHiddenBosses
+                ? '숨긴 보스 카드 감추기 (숨긴 카드는 알림 없음)'
+                : '눈 아이콘으로 숨긴 보스 카드 보기 (눈 아이콘 재클릭 시 숨김 해제)'
+            }
+            onClick={onToggleHiddenBosses}
+          >
+            <span>{lang === 'en' ? 'Hidden' : '숨기기'}</span>
+            {hiddenBossCount > 0 && (
+              <span className="hidden-count-pill tabular">{hiddenBossCount}</span>
+            )}
+          </button>
 
           <ScheduleBossFilter
             bosses={filterBossPool}
+            recentCutBosses={recentCutBosses}
             value={bossFilter}
             onChange={onChangeBossFilter}
             lang={lang}
@@ -669,38 +882,69 @@ export function ServerOpenBar({
         </div>
       </div>
 
-      {/* Item #7: Main server (바츠 1) + purchased extra server buttons + add trigger on dedicated second row */}
+      {/* Exposed servers strip on dedicated second row (Double-click sets favorite startup server) */}
       <div className="subbar-inner server-extra-row">
         <div className="server-extra-btn-strip">
-          <button
-            type="button"
-            className={`btn btn-server-main${activeServerId === 'primary' ? ' active' : ''}`}
-            title={t.serverSelectTitle}
-            onClick={() => {
-              if (activeServerId !== 'primary') onSelectServer?.('primary');
-              else onOpenServerModal?.();
-            }}
-            onDoubleClick={() => onOpenServerModal?.()}
-          >
-            <ServerEmblemIcon emblem={primaryServer?.emblem || 'house'} size={14} />
-            <span>
-              {primaryServer?.world || '바츠'} {primaryServer?.num || 1}
-            </span>
-          </button>
-          {extraServers.map((srv) => (
+          {primaryServer?.exposed !== false && (
             <button
-              key={srv.id}
               type="button"
-              className={`btn btn-server-extra${activeServerId === srv.id ? ' active' : ''}`}
-              title={`${srv.world} ${srv.num}`}
-              onClick={() => onSelectServer?.(srv.id)}
+              className={`btn btn-server-main${activeServerId === 'primary' ? ' active' : ''}${favoriteServerId === 'primary' ? ' is-favorite' : ''}`}
+              data-world-group={getWorldGroupId(primaryServer?.world || '바츠')}
+              title={
+                favoriteServerId === 'primary'
+                  ? '즐겨찾기 (첫화면 기본 서버) · 다른 서버를 더블클릭하여 변경'
+                  : '클릭: 서버 전환 · 더블클릭: 첫화면 즐겨찾기 지정'
+              }
+              onClick={() => onSelectServer?.('primary')}
+              onDoubleClick={(e) => {
+                e.preventDefault();
+                onSetFavoriteServer?.('primary');
+              }}
             >
-              <ServerEmblemIcon emblem={srv.emblem} size={14} />
+              {favoriteServerId === 'primary' && (
+                <svg className="fav-star-icon" width="11" height="11" viewBox="0 0 24 24" fill="#FACC15" stroke="#CA8A04" strokeWidth="1.6" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              )}
+              <ServerEmblemIcon emblem={primaryServer?.emblem || 'house'} size={14} />
               <span>
-                {srv.world} {srv.num}
+                {primaryServer?.world || '바츠'} {primaryServer?.num || 1}
               </span>
             </button>
-          ))}
+          )}
+          {extraServers
+            .filter((srv) => srv.exposed !== false)
+            .map((srv) => {
+              const isFav = favoriteServerId === srv.id;
+              return (
+                <button
+                  key={srv.id}
+                  type="button"
+                  className={`btn btn-server-extra${activeServerId === srv.id ? ' active' : ''}${isFav ? ' is-favorite' : ''}`}
+                  data-world-group={getWorldGroupId(srv.world)}
+                  title={
+                    isFav
+                      ? `${srv.world} ${srv.num} · 즐겨찾기 (첫화면 기본 서버)`
+                      : `${srv.world} ${srv.num} · 클릭: 서버 전환 · 더블클릭: 첫화면 즐겨찾기 지정`
+                  }
+                  onClick={() => onSelectServer?.(srv.id)}
+                  onDoubleClick={(e) => {
+                    e.preventDefault();
+                    onSetFavoriteServer?.(srv.id);
+                  }}
+                >
+                  {isFav && (
+                    <svg className="fav-star-icon" width="11" height="11" viewBox="0 0 24 24" fill="#FACC15" stroke="#CA8A04" strokeWidth="1.6" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                  )}
+                  <ServerEmblemIcon emblem={srv.emblem} size={14} />
+                  <span>
+                    {srv.world} {srv.num}
+                  </span>
+                </button>
+              );
+            })}
           <button
             type="button"
             className="btn btn-server-gear"
@@ -727,6 +971,7 @@ export default function ScheduleView({
   paneRef,
   onToggleExpand,
   onToggleMute,
+  onToggleHide,
   onUpdateRegion,
   onCut,
   onMiss,
@@ -815,32 +1060,48 @@ export default function ScheduleView({
     };
   }, []);
 
-  const filterQuery = (bossFilter || '').trim().toLowerCase();
+  // Item #4: Multi-token comma-separated matching for BOTH boss names AND regions
+  const filterTokens = useMemo(
+    () =>
+      String(bossFilter || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+    [bossFilter]
+  );
 
-  // Smoothly scroll the first highlighted boss card into view when boss filter changes
+  const matchesBossFilter = useCallback(
+    (boss) => {
+      if (filterTokens.length === 0) return false;
+      const bName = (boss.name || '').toLowerCase();
+      const bReg = (boss.region || '').toLowerCase();
+      return filterTokens.some((tok) => bName.includes(tok) || bReg.includes(tok));
+    },
+    [filterTokens]
+  );
+
+  // Smoothly scroll the first highlighted boss card into view when boss/region filter changes
   useEffect(() => {
-    if (!filterQuery) return;
-    const firstMatch = bosses.find((b) => (b.name || '').toLowerCase().includes(filterQuery));
+    if (filterTokens.length === 0) return;
+    const firstMatch = bosses.find((b) => matchesBossFilter(b));
     if (!firstMatch) return;
     const el = document.querySelector(`[data-boss-id="${firstMatch.id}"]`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [filterQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bossFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="content-wrap schedule-wrap">
       <div className="card-list" id="scheduleList">
         {bosses.map((boss, idx) => {
-          const isMatch = Boolean(
-            filterQuery && (boss.name || '').toLowerCase().includes(filterQuery)
-          );
-          const isDim = Boolean(filterQuery && !isMatch);
+          const isMatch = filterTokens.length > 0 && matchesBossFilter(boss);
+          const isDim = filterTokens.length > 0 && !isMatch;
           return (
             <BossCard
               key={`${activeServerId}_${boss.id}`}
               boss={boss}
-              staggerIndex={Math.min(idx, 24)}
+              staggerIndex={idx}
               nowMs={nowMs}
               lang={lang}
               selectedServer={selectedServer}
@@ -850,6 +1111,7 @@ export default function ScheduleView({
               isFilterDim={isDim}
               onToggleExpand={onToggleExpand}
               onToggleMute={onToggleMute}
+              onToggleHide={onToggleHide}
               onUpdateRegion={onUpdateRegion}
               onCut={onCut}
               onMiss={onMiss}

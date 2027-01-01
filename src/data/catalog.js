@@ -14,30 +14,53 @@ export const GRADE_META = {
   common: { label: '일반', labelEn: 'Common', color: '#94A3B8', bg: '#1E2430', rank: 1 }
 };
 
-export const LINEAGE_WORLDS = [
-  '바츠',
-  '지그하르트',
-  '카인',
-  '리오나',
-  '에리카',
-  '거스틴',
-  '디온',
-  '기란',
-  '아리아',
-  '드비안느',
-  '테온',
-  '프란츠',
-  '카스티엔',
-  '아이린',
-  '오필리아',
-  '안타라스',
-  '바이움',
-  '발라카스',
-  '린드비오르',
-  '파푸리온',
-  '에덴',
-  '엘모아덴'
+export const LINEAGE_WORLD_GROUPS = [
+  {
+    id: 'origin',
+    labelKo: '오리진',
+    labelEn: 'Origin',
+    worlds: [
+      '바츠',
+      '지그하르트',
+      '카인',
+      '리오나',
+      '에리카',
+      '거스틴',
+      '디온',
+      '기란',
+      '아리아',
+      '드비안느',
+      '테온',
+      '프란츠',
+      '카스티엔',
+      '아이린',
+      '오필리아',
+      '안타라스',
+      '바이움',
+      '발라카스',
+      '린드비오르'
+    ]
+  },
+  {
+    id: 'reserve',
+    labelKo: '리저브',
+    labelEn: 'Reserve',
+    worlds: ['에덴', '엘모아덴', '사이하']
+  },
+  {
+    id: 'new',
+    labelKo: '신규서버',
+    labelEn: 'New Server',
+    worlds: ['라울', '데스나이트']
+  }
 ];
+
+export const LINEAGE_WORLDS = LINEAGE_WORLD_GROUPS.flatMap((g) => g.worlds);
+
+export function getWorldGroupId(worldName) {
+  const found = LINEAGE_WORLD_GROUPS.find((g) => g.worlds.includes(worldName));
+  return found ? found.id : 'origin';
+}
 
 export const SERVER_EMBLEMS = [
   { id: 'house', labelKo: '본진', labelEn: 'Main' },

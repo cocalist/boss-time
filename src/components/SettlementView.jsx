@@ -44,19 +44,78 @@ export function extractParticipantsFromMemo(memo) {
   const usersPart = (slashIdx >= 0 ? raw.slice(0, slashIdx) : raw).trim();
   if (!usersPart) return [];
 
+  // Split on commas, spaces, tabs, and line breaks identically before the first '/'
   const names = usersPart
-    .split(/[,\s]+/)
+    .split(/[,\s\u00A0]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 
   return [...new Set(names)];
 }
 
-function FilterAutocompleteInput({ label, value, onChange, getCandidates }) {
+function loadSettleSearchHistory(storageKey) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((s) => typeof s === 'string' && s.trim()) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function FilterAutocompleteInput({
+  label,
+  value,
+  onChange,
+  getCandidates,
+  storageKey,
+  popularTerms = [],
+  seqTurnToken = 0
+}) {
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [idx, setIdx] = useState(0);
   const [anchorRect, setAnchorRect] = useState(null);
+  const [recentTerms, setRecentTerms] = useState(() =>
+    storageKey ? loadSettleSearchHistory(storageKey) : []
+  );
+  const [slotIdx, setSlotIdx] = useState(0);
+  const [slotAnimated, setSlotAnimated] = useState(false);
   const wrapRef = useRef(null);
+  const blurGraceUntilRef = useRef(0);
+  const lastProcessedTurnRef = useRef(seqTurnToken);
+
+  const slotTerms = useMemo(() => {
+    const pool = ['검색 / 선택', ...recentTerms.slice(0, 5), ...popularTerms];
+    return [...new Set(pool)];
+  }, [recentTerms, popularTerms]);
+
+  // Shared sequential turn-based slot-machine ticker (보스 이름 -> 아이템 이름 -> 참여자)
+  // Clicking & blurring NEVER resets or breaks the sequential order, and blur itself causes zero immediate jump.
+  useEffect(() => {
+    if (seqTurnToken === lastProcessedTurnRef.current) return;
+    lastProcessedTurnRef.current = seqTurnToken;
+    if (value || focused || slotTerms.length <= 1) return;
+    if (Date.now() < blurGraceUntilRef.current) return;
+    setSlotAnimated(true);
+    setSlotIdx((prev) => (prev + 1) % slotTerms.length);
+  }, [seqTurnToken, value, focused, slotTerms.length]);
+
+  const recordTerm = useCallback(
+    (term) => {
+      const clean = String(term || '').trim();
+      if (!clean || !storageKey) return;
+      setRecentTerms((prev) => {
+        const next = [clean, ...prev.filter((x) => x !== clean)].slice(0, 8);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+    },
+    [storageKey]
+  );
 
   const items = useMemo(() => {
     if (!open) return [];
@@ -73,49 +132,76 @@ function FilterAutocompleteInput({ label, value, onChange, getCandidates }) {
 
   const commit = (chosen) => {
     onChange(chosen);
+    recordTerm(chosen);
     setOpen(false);
   };
+
+  const activeSlotText = slotTerms[slotIdx % slotTerms.length] || '검색 / 선택';
+  const showSlotPlaceholder = !value && !focused;
 
   return (
     <>
       <div className="filter-field" ref={wrapRef}>
         <span className="filter-field-label">{label}</span>
-        <input
-          type="text"
-          value={value}
-          placeholder="검색 / 선택"
-          autoComplete="off"
-          onFocus={openPortal}
-          onChange={(e) => {
-            onChange(e.target.value);
-            openPortal();
-          }}
-          onKeyDown={(e) => {
-            const hasList = open && items.length > 0;
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              if (!open) openPortal();
-              else setIdx((p) => (p + 1) % items.length);
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              if (!open) openPortal();
-              else setIdx((p) => (p - 1 + items.length) % items.length);
-            } else if (e.key === 'Tab' && hasList) {
-              e.preventDefault();
-              const chosen = items[idx] || items[0];
-              if (chosen) commit(chosen.label);
-            } else if (e.key === 'Enter' && hasList) {
-              e.preventDefault();
-              const chosen = items[idx] || items[0];
-              if (chosen) commit(chosen.label);
-            } else if (e.key === 'Escape') {
-              setOpen(false);
-            }
-          }}
-          onBlur={() => {
-            setTimeout(() => setOpen(false), 130);
-          }}
-        />
+        <div className="filter-input-slot-wrap">
+          {showSlotPlaceholder && (
+            <div className="sched-slot-placeholder is-filter-slot" aria-hidden="true">
+              <span
+                key={slotAnimated ? `${slotIdx}_${activeSlotText}` : 'static'}
+                className={`sched-slot-item${slotAnimated ? ' is-animated' : ''}`}
+              >
+                {activeSlotText}
+              </span>
+            </div>
+          )}
+          <input
+            type="text"
+            value={value}
+            placeholder={focused ? '검색 / 선택' : ''}
+            autoComplete="off"
+            onFocus={() => {
+              setFocused(true);
+              setSlotAnimated(false);
+              openPortal();
+            }}
+            onChange={(e) => {
+              onChange(e.target.value);
+              openPortal();
+            }}
+            onKeyDown={(e) => {
+              const hasList = open && items.length > 0;
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!open) openPortal();
+                else setIdx((p) => (p + 1) % items.length);
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!open) openPortal();
+                else setIdx((p) => (p - 1 + items.length) % items.length);
+              } else if (e.key === 'Tab' && hasList) {
+                e.preventDefault();
+                const chosen = items[idx] || items[0];
+                if (chosen) commit(chosen.label);
+              } else if (e.key === 'Enter' && hasList) {
+                e.preventDefault();
+                const chosen = items[idx] || items[0];
+                if (chosen) commit(chosen.label);
+              } else if (e.key === 'Enter') {
+                recordTerm(value);
+                setOpen(false);
+              } else if (e.key === 'Escape') {
+                setOpen(false);
+              }
+            }}
+            onBlur={() => {
+              setFocused(false);
+              setSlotAnimated(false);
+              blurGraceUntilRef.current = Date.now() + 1800;
+              if (value.trim()) recordTerm(value);
+              setTimeout(() => setOpen(false), 130);
+            }}
+          />
+        </div>
       </div>
 
       <AutocompletePortal
@@ -139,6 +225,22 @@ export function SettlementFilterBar({
   onClearFilters
 }) {
   const t = useT(lang);
+  // Single master round-robin clock: Boss(0) -> Item(1) -> Participant(2) -> Boss(0) ...
+  const [turnTokens, setTurnTokens] = useState([0, 0, 0]);
+  const turnCursorRef = useRef(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const idx = turnCursorRef.current % 3;
+      turnCursorRef.current += 1;
+      setTurnTokens((prev) => {
+        const next = [...prev];
+        next[idx] = prev[idx] + 1;
+        return next;
+      });
+    }, 1100);
+    return () => clearInterval(timer);
+  }, []);
   const getBossCandidates = useCallback(
     (q) =>
       [...new Set(settlements.map((s) => s.bossName))]
@@ -188,18 +290,27 @@ export function SettlementFilterBar({
           value={filters.boss}
           onChange={(v) => onChangeFilter('boss', v)}
           getCandidates={getBossCandidates}
+          storageKey="boss_time_settle_search_boss_v1"
+          popularTerms={['자켄', '드래곤 비스트', '오르펜', '여왕개미', '카브리오']}
+          seqTurnToken={turnTokens[0]}
         />
         <FilterAutocompleteInput
           label={t.itemName}
           value={filters.item}
           onChange={(v) => onChangeFilter('item', v)}
           getCandidates={getItemCandidates}
+          storageKey="boss_time_settle_search_item_v1"
+          popularTerms={['아스타로트', '발라카스 커터', '자켄의 망토', '여왕개미의 날개']}
+          seqTurnToken={turnTokens[1]}
         />
         <FilterAutocompleteInput
           label={t.participant}
           value={filters.participant}
           onChange={(v) => onChangeFilter('participant', v)}
           getCandidates={getParticipantCandidates}
+          storageKey="boss_time_settle_search_part_v1"
+          popularTerms={['김전사', '박궁수', '이법사', '최힐러', '한기사']}
+          seqTurnToken={turnTokens[2]}
         />
         <button className="btn" type="button" onClick={onClearFilters}>
           {t.reset}
@@ -1101,21 +1212,21 @@ export default function SettlementView({
                               }
                             >
                               <svg
-                                width="15"
-                                height="15"
-                                viewBox="0 0 24 24"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth="1.9"
+                                strokeWidth="1.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                               >
-                                <rect x="3" y="3" width="18" height="18" rx="3" />
-                                <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
-                                <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
-                                <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
-                                <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
-                                <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+                                <rect x="2" y="2" width="12" height="12" rx="2.4" />
+                                <circle cx="5.25" cy="5.25" r="0.95" fill="currentColor" stroke="none" />
+                                <circle cx="10.75" cy="5.25" r="0.95" fill="currentColor" stroke="none" />
+                                <circle cx="8" cy="8" r="0.95" fill="currentColor" stroke="none" />
+                                <circle cx="5.25" cy="10.75" r="0.95" fill="currentColor" stroke="none" />
+                                <circle cx="10.75" cy="10.75" r="0.95" fill="currentColor" stroke="none" />
                               </svg>
                             </button>
                             {showGoldCounter && !slot && (
@@ -1180,7 +1291,7 @@ export default function SettlementView({
                           value={item.memo}
                           displayText={item.memo}
                           placeholder="참여자1, 참여자2 / 메모"
-                          marqueeOnOverflow
+                          multilineMaxLines={3}
                           onCommit={(val) => onUpdateMemo(item.id, val.trim())}
                         />
                       </div>

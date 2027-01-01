@@ -1,7 +1,13 @@
 import React from 'react';
 import buildVersion from '../data/buildVersion.json';
 import { useT } from '../i18n/translations';
-import { buildAlertLines, playAlertTone, previewVoiceClip, stopVoicePlayback } from '../utils/media';
+import {
+  buildAlertLines,
+  playAlertTone,
+  previewVoiceClip,
+  setFocusDucking,
+  stopVoicePlayback
+} from '../utils/media';
 import { MIN, normalizeHHMM } from '../utils/time';
 
 const BUILD_VERSION_STR = `${Number(buildVersion?.major) || 1}.${String(Number(buildVersion?.minor) || 0).padStart(2, '0')}.${String(Number(buildVersion?.patch) || 0).padStart(3, '0')}`;
@@ -50,7 +56,9 @@ export default function SettingsView({
   sampleBoss,
   iconSrc,
   onUpdateSettings,
-  onTestAlert
+  onResetSettings,
+  onTestAlert,
+  onOpenTutorial
 }) {
   const lang = settings.lang || 'ko';
   const t = useT(lang);
@@ -376,7 +384,25 @@ export default function SettingsView({
               <button
                 type="button"
                 className={`chip-toggle${settings.focusDucking ? ' active' : ''}`}
-                onClick={() => onUpdateSettings({ focusDucking: !settings.focusDucking })}
+                onClick={() => {
+                  const nextFocus = !settings.focusDucking;
+                  setFocusDucking(nextFocus);
+                  onUpdateSettings({ focusDucking: nextFocus });
+                  if (settings.voice) {
+                    if (settings.sound) playAlertTone(settings.soundVolume);
+                    previewVoiceClip({
+                      bossName: previewTarget.name,
+                      minutesLeft: previewMin,
+                      contentMode: settings.alertContent === 'off' ? 'full' : settings.alertContent,
+                      speed: settings.voiceSpeed ?? 25,
+                      volume: settings.voiceVolume,
+                      fallbackText:
+                        previewMin === 0
+                          ? `${previewTarget.name}, 등장했습니다.`
+                          : `${previewTarget.name}, 등장시간 ${previewMin}분 남았습니다.`
+                    });
+                  }
+                }}
               >
                 {t.focusMode}
               </button>
@@ -529,6 +555,23 @@ export default function SettingsView({
               English
             </button>
           </div>
+        </div>
+
+        <div className="setting-row setting-row-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={onResetSettings}
+          >
+            {lang === 'en' ? 'Reset' : '초기화'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={onOpenTutorial}
+          >
+            {lang === 'en' ? 'Open Tutorial' : '튜토리얼 다시 보기'}
+          </button>
         </div>
       </div>
 

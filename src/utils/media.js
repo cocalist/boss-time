@@ -42,15 +42,15 @@ let sharedAudioCtx = null;
 let unlockBound = false;
 let duckableBusGain = null;
 let focusDuckingEnabled = false;
+let voiceDuckActive = false;
+const duckedDomMedia = new WeakMap();
 
 export function setFocusDucking(enabled) {
   focusDuckingEnabled = Boolean(enabled);
-  if (!focusDuckingEnabled && duckableBusGain && sharedAudioCtx) {
-    try {
-      const now = sharedAudioCtx.currentTime;
-      duckableBusGain.gain.cancelScheduledValues(now);
-      duckableBusGain.gain.setTargetAtTime(1.0, now, 0.08);
-    } catch (_) {}
+  if (voiceDuckActive) {
+    applyVoiceDuck(true);
+  } else if (!focusDuckingEnabled) {
+    applyVoiceDuck(false);
   }
 }
 
@@ -58,20 +58,47 @@ function getDuckableBus(ctx) {
   if (!ctx) return null;
   if (!duckableBusGain) {
     duckableBusGain = ctx.createGain();
-    duckableBusGain.gain.setValueAtTime(1.0, ctx.currentTime);
+    duckableBusGain.gain.setValueAtTime(
+      voiceDuckActive && focusDuckingEnabled ? 0.12 : 1.0,
+      ctx.currentTime
+    );
     duckableBusGain.connect(ctx.destination);
   }
   return duckableBusGain;
 }
 
-function applyVoiceDuck(active) {
-  if (!sharedAudioCtx || !duckableBusGain) return;
+function applyDomMediaDuck(duck) {
+  if (typeof document === 'undefined') return;
   try {
-    const now = sharedAudioCtx.currentTime;
-    duckableBusGain.gain.cancelScheduledValues(now);
-    const target = active && focusDuckingEnabled ? 0.14 : 1.0;
-    duckableBusGain.gain.setTargetAtTime(target, now, active ? 0.03 : 0.14);
+    const els = document.querySelectorAll('audio, video');
+    els.forEach((el) => {
+      if (el === playbackToken.activeAudio) return;
+      if (duck) {
+        if (!duckedDomMedia.has(el)) {
+          duckedDomMedia.set(el, el.volume);
+        }
+        const orig = duckedDomMedia.get(el);
+        el.volume = Math.max(0, Math.min(1, orig * 0.12));
+      } else if (duckedDomMedia.has(el)) {
+        el.volume = duckedDomMedia.get(el);
+        duckedDomMedia.delete(el);
+      }
+    });
   } catch (_) {}
+}
+
+function applyVoiceDuck(active) {
+  voiceDuckActive = Boolean(active);
+  const shouldDuck = voiceDuckActive && focusDuckingEnabled;
+  if (sharedAudioCtx && duckableBusGain) {
+    try {
+      const now = sharedAudioCtx.currentTime;
+      duckableBusGain.gain.cancelScheduledValues(now);
+      const target = shouldDuck ? 0.12 : 1.0;
+      duckableBusGain.gain.setTargetAtTime(target, now, shouldDuck ? 0.015 : 0.14);
+    } catch (_) {}
+  }
+  applyDomMediaDuck(shouldDuck);
 }
 
 function getAudioContext() {
@@ -121,6 +148,10 @@ export function playAlertTone(volumePercent = 75) {
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
     osc.connect(gain);
     const bus = getDuckableBus(ctx);
+    if (bus && focusDuckingEnabled && (voiceDuckActive || isVoiceBusy())) {
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(0.12, ctx.currentTime);
+    }
     gain.connect(bus || ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.36);
@@ -283,10 +314,18 @@ function buildVoiceClipUrls(entry) {
     return urls;
   }
 
-  // contentMode === 'full' (보스 이름 + 등장/남은시간)
-  const bossUrl = resolveTtsClipUrl('name', sp, entry.bossName);
-  if (!bossUrl) return null;
-  urls.push(bossUrl);
+  // contentMode === 'full' (보스 이름(들) 먼저 재생 + 등장/남은시간 문구 1회 재생)
+  const nameList =
+    Array.isArray(entry.bossNames) && entry.bossNames.length > 0
+      ? entry.bossNames
+      : entry.bossName
+        ? [entry.bossName]
+        : [];
+  for (let i = 0; i < nameList.length; i += 1) {
+    const bossUrl = resolveTtsClipUrl('name', sp, nameList[i]);
+    if (bossUrl) urls.push(bossUrl);
+  }
+  if (urls.length === 0) return null;
 
   if (mins === 0) {
     const u = resolveTtsClipUrl('appear', sp, '등장했습니다');
@@ -457,30 +496,36 @@ async function playClipsViaWebAudio(urls, volume, myToken) {
     applyVoiceDuck(true);
 
     const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(volume, ctx.currentTime);
+    const effectiveVoiceGain = focusDuckingEnabled ? Math.min(1.35, volume * 1.22) : volume;
+    masterGain.gain.setValueAtTime(effectiveVoiceGain, ctx.currentTime);
 
-    let voiceOutNode = masterGain;
+    let highPass = null;
     let presenceFilter = null;
     let compressor = null;
     if (focusDuckingEnabled) {
+      highPass = ctx.createBiquadFilter();
+      highPass.type = 'highpass';
+      highPass.frequency.setValueAtTime(110, ctx.currentTime);
+
       presenceFilter = ctx.createBiquadFilter();
       presenceFilter.type = 'peaking';
       presenceFilter.frequency.setValueAtTime(2800, ctx.currentTime);
-      presenceFilter.Q.setValueAtTime(1.1, ctx.currentTime);
-      presenceFilter.gain.setValueAtTime(3.6, ctx.currentTime);
+      presenceFilter.Q.setValueAtTime(1.0, ctx.currentTime);
+      presenceFilter.gain.setValueAtTime(5.5, ctx.currentTime);
 
       compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-16, ctx.currentTime);
-      compressor.knee.setValueAtTime(14, ctx.currentTime);
-      compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+      compressor.threshold.setValueAtTime(-18, ctx.currentTime);
+      compressor.knee.setValueAtTime(12, ctx.currentTime);
+      compressor.ratio.setValueAtTime(4.0, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
       compressor.release.setValueAtTime(0.12, ctx.currentTime);
 
-      masterGain.connect(presenceFilter);
+      masterGain.connect(highPass);
+      highPass.connect(presenceFilter);
       presenceFilter.connect(compressor);
       compressor.connect(ctx.destination);
     } else {
-      voiceOutNode.connect(ctx.destination);
+      masterGain.connect(ctx.destination);
     }
 
     let cursor = ctx.currentTime + 0.015;
@@ -520,6 +565,7 @@ async function playClipsViaWebAudio(urls, volume, myToken) {
       }
       try {
         masterGain.disconnect();
+        highPass?.disconnect();
         presenceFilter?.disconnect();
         compressor?.disconnect();
       } catch (_) {}
@@ -543,9 +589,13 @@ function playSingleHtmlAudio(url, volume, myToken) {
       return;
     }
     const audio = new Audio(url);
-    audio.volume = volume;
+    audio.volume = Math.max(
+      0,
+      Math.min(1, focusDuckingEnabled ? volume * 1.25 : volume)
+    );
     audio.preload = 'auto';
     playbackToken.activeAudio = audio;
+    applyVoiceDuck(true);
 
     const cleanup = () => {
       audio.onended = null;
@@ -596,6 +646,7 @@ async function processVoiceQueue() {
   if (voicePlaying) return;
   voicePlaying = true;
   const myToken = playbackToken.current;
+  applyVoiceDuck(true);
 
   try {
     while (voiceQueue.length > 0 && playbackToken.current === myToken) {
@@ -657,9 +708,13 @@ export function enqueueBossVoiceBatch(entries, enabled) {
   const validEntries = entries.filter((e) => e.contentMode !== 'off');
   if (validEntries.length === 0) return;
 
-  // Force fast (50) playback whenever 3 or more boss alerts fire simultaneously
-  const totalPending = (voicePlaying ? 1 : 0) + voiceQueue.length + validEntries.length;
-  const isForceFast = validEntries.length >= 3 || totalPending >= 3;
+  // Force fast (50) playback whenever 3 or more boss alerts fire simultaneously (including bundled bossNames)
+  const batchBossCount = validEntries.reduce(
+    (acc, e) => acc + (Array.isArray(e.bossNames) && e.bossNames.length > 0 ? e.bossNames.length : 1),
+    0
+  );
+  const totalPending = (voicePlaying ? 1 : 0) + voiceQueue.length + batchBossCount;
+  const isForceFast = batchBossCount >= 3 || totalPending >= 3;
   if (isForceFast) {
     voiceQueue.forEach((q) => {
       q.forceFast = true;
@@ -667,8 +722,15 @@ export function enqueueBossVoiceBatch(entries, enabled) {
   }
 
   for (const e of validEntries) {
+    const names =
+      Array.isArray(e.bossNames) && e.bossNames.length > 0
+        ? e.bossNames
+        : e.bossName
+          ? [e.bossName]
+          : [];
     voiceQueue.push({
-      bossName: e.bossName || '',
+      bossName: names[0] || e.bossName || '',
+      bossNames: names,
       gradeRank: Number(e.gradeRank) || 0,
       minutesLeft: Number(e.minutesLeft) || 0,
       contentMode: e.contentMode || 'full',
@@ -680,6 +742,7 @@ export function enqueueBossVoiceBatch(entries, enabled) {
   }
 
   sortVoiceQueue();
+  applyVoiceDuck(true);
   processVoiceQueue();
 }
 

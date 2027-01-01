@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { LINEAGE_WORLDS, SERVER_EMBLEMS } from '../data/catalog';
+import React, { useEffect, useRef, useState } from 'react';
+import { LINEAGE_WORLD_GROUPS, SERVER_EMBLEMS } from '../data/catalog';
 import { useT } from '../i18n/translations';
-import HoldWaterButton from './HoldWaterButton';
 
 export function ServerEmblemIcon({ emblem, size = 15 }) {
   switch (emblem) {
@@ -71,21 +70,41 @@ export default function ServerSelectModal({
   primaryServer,
   extraServers = [],
   activeServerId,
+  favoriteServerId = 'primary',
+  serverTickets = 0,
   onSelectPrimary,
   onUpdatePrimaryEmblem,
   onSelectExtra,
   onAddExtraServer,
   onUpdateExtraEmblem,
-  onRemoveExtraServer,
+  onSetFavoriteServer,
+  onToggleExposeServer,
   onClose
 }) {
   const t = useT(lang);
   const [world, setWorld] = useState(primaryServer?.world || '바츠');
   const [num, setNum] = useState(primaryServer?.num || 1);
   const [emblem, setEmblem] = useState(primaryServer?.emblem || 'house');
+  const [holdTarget, setHoldTarget] = useState(null); // { key, pct }
+  const holdRafRef = useRef(null);
+  const holdStartRef = useRef(0);
+  const holdCompletedRef = useRef(false);
+
+  const cancelHold = () => {
+    if (holdRafRef.current) {
+      cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setHoldTarget(null);
+  };
+
+  useEffect(() => () => cancelHold(), []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      cancelHold();
+      return;
+    }
     const curSrv =
       activeServerId !== 'primary'
         ? extraServers.find((x) => x.id === activeServerId) || primaryServer
@@ -100,16 +119,25 @@ export default function ServerSelectModal({
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
+    const onUp = () => {
+      if (!holdCompletedRef.current) cancelHold();
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchend', onUp);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('touchend', onUp);
+    };
   }, [open, onClose]);
 
   const findOwned = (w, n) => {
     if (primaryServer?.world === w && primaryServer?.num === n) {
-      return { kind: 'primary', server: primaryServer };
+      return { kind: 'primary', id: 'primary', server: primaryServer };
     }
     const extra = extraServers.find((x) => x.world === w && x.num === n);
-    if (extra) return { kind: 'extra', server: extra };
+    if (extra) return { kind: 'extra', id: extra.id, server: extra };
     return null;
   };
 
@@ -120,16 +148,68 @@ export default function ServerSelectModal({
     if (owned) {
       setEmblem(owned.server.emblem || 'house');
       if (owned.kind === 'primary') {
+        if (owned.server.exposed === false) {
+          onToggleExposeServer?.('primary', true);
+        }
         onSelectPrimary?.({
           ...primaryServer,
           world: targetWorld,
           num: targetNum,
+          exposed: true,
           label: `${targetWorld} ${targetNum}`
         });
       } else {
+        if (owned.server.exposed === false) {
+          onToggleExposeServer?.(owned.server.id, true);
+        }
         onSelectExtra?.(owned.server.id);
       }
     }
+  };
+
+  const handleDoubleClickServer = (targetWorld, targetNum) => {
+    cancelHold();
+    const owned = findOwned(targetWorld, targetNum);
+    if (!owned) return;
+    if (owned.server.exposed === false) {
+      onToggleExposeServer?.(owned.id, true);
+    }
+    onSetFavoriteServer?.(owned.id);
+  };
+
+  // Hold any unpurchased server button for 3 seconds to purchase/add using a Server Ticket
+  const startServerHold = (e, targetWorld, targetNum) => {
+    if (e.type === 'mousedown' && e.button !== 0) return;
+    const owned = findOwned(targetWorld, targetNum);
+    if (owned) return; // Already owned — normal click switches/exposes it, double-click favorites it
+
+    setWorld(targetWorld);
+    setNum(targetNum);
+    cancelHold();
+    holdCompletedRef.current = false;
+    holdStartRef.current = performance.now();
+    const key = `${targetWorld}_${targetNum}`;
+    const durationMs = 3000;
+
+    const step = (ts) => {
+      const elapsed = ts - holdStartRef.current;
+      const pct = Math.min(100, (elapsed / durationMs) * 100);
+      setHoldTarget({ key, pct });
+      if (elapsed >= durationMs) {
+        holdCompletedRef.current = true;
+        holdRafRef.current = null;
+        setHoldTarget(null);
+        onAddExtraServer?.({
+          world: targetWorld,
+          num: targetNum,
+          emblem
+        });
+        return;
+      }
+      holdRafRef.current = requestAnimationFrame(step);
+    };
+
+    holdRafRef.current = requestAnimationFrame(step);
   };
 
   const handlePickEmblem = (nextEmblem) => {
@@ -142,13 +222,13 @@ export default function ServerSelectModal({
     }
   };
 
-  const handleAddExtra = () => {
-    onAddExtraServer?.({
-      world,
-      num,
-      emblem
-    });
-  };
+  // Exposure strip shows ALL servers currently exposed in the Schedule menu (including primary 바츠 1)
+  const exposedServersList = [
+    ...(primaryServer && primaryServer.exposed !== false
+      ? [{ ...primaryServer, id: 'primary', isPrimary: true }]
+      : []),
+    ...extraServers.filter((s) => s.exposed !== false)
+  ];
 
   return (
     <div
@@ -158,133 +238,211 @@ export default function ServerSelectModal({
       }}
     >
       <div className="modal-glass server-modal-glass" role="dialog" aria-modal="true">
-        <div className="modal-header">
-          <span className="modal-title">{t.serverSelectTitle}</span>
-          <span className="server-modal-cur tabular">
-            {world} {num}
-          </span>
+        <div className="modal-header server-modal-header">
+          <div className="server-modal-title-group">
+            <span className="modal-title">{t.serverSelectTitle}</span>
+            <span className="server-ticket-gold-badge tabular">
+              {lang === 'en' ? `Tickets ${serverTickets}` : `추가권 ${serverTickets}개`}
+            </span>
+          </div>
         </div>
 
-        <div className="modal-form">
-          <div className="modal-field">
-            <span className="field-label">{t.selectWorld}</span>
-            <div className="server-world-grid">
-              {LINEAGE_WORLDS.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  className={`server-world-btn${world === w ? ' active' : ''}`}
-                  onClick={() => setWorld(w)}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="modal-field">
-            <span className="field-label">
-              {world} · {t.selectServerNum}
-            </span>
-            <div className="server-num-grid">
-              {Array.from({ length: 10 }, (_, idx) => idx + 1).map((n) => {
-                const owned = findOwned(world, n);
-                const isPicked = num === n;
-                const isPurchased = Boolean(owned);
-                const shownEmblem = owned
-                  ? owned.server.emblem || 'house'
-                  : isPicked
-                    ? emblem
-                    : null;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    className={`server-num-btn tabular${isPicked ? ' picked' : ''}${isPurchased ? ' is-purchased active' : ''}`}
-                    onClick={() => handlePickServerNum(world, n)}
-                  >
-                    {shownEmblem && (
-                      <span className="server-num-emblem">
-                        <ServerEmblemIcon emblem={shownEmblem} size={13} />
-                      </span>
-                    )}
-                    <span>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
+        <div className="modal-form server-modal-form">
+          {/* 3 Layered World Groups: 오리진 / 리저브 / 신규서버 (all visible at once, zero scrollbar) */}
+          <div className="server-layers-stack">
+            {LINEAGE_WORLD_GROUPS.map((grp) => (
+              <div key={grp.id} className={`server-layer-box layer-${grp.id}`}>
+                <div className="server-layer-label">
+                  {lang === 'en' ? grp.labelEn : grp.labelKo}
+                </div>
+                <div className="server-matrix-list">
+                  {grp.worlds.map((w) => {
+                    const isRowWorld = world === w;
+                    return (
+                      <div
+                        key={w}
+                        className={`server-matrix-row${isRowWorld ? ' is-selected-world' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          className={`server-matrix-world${isRowWorld ? ' active' : ''}`}
+                          onClick={() => handlePickServerNum(w, num)}
+                        >
+                          {w}
+                        </button>
+                        <div className="server-matrix-nums">
+                          {Array.from({ length: 10 }, (_, idx) => idx + 1).map((n) => {
+                            const owned = findOwned(w, n);
+                            const isPicked = world === w && num === n;
+                            const isPurchased = Boolean(owned);
+                            const isHiddenOwned = Boolean(owned && owned.server.exposed === false);
+                            const isFav = Boolean(owned && favoriteServerId === owned.id);
+                            const shownEmblem = owned
+                              ? owned.server.emblem || 'house'
+                              : isPicked
+                                ? emblem
+                                : null;
+                            const cellKey = `${w}_${n}`;
+                            const holdPct = holdTarget?.key === cellKey ? holdTarget.pct : 0;
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                className={`server-matrix-btn tabular${isPicked ? ' picked' : ''}${isPurchased ? ' is-purchased active' : ''}${isHiddenOwned ? ' is-hidden-owned' : ''}${isFav ? ' is-favorite' : ''}${holdPct > 0 ? ' is-holding' : ''}`}
+                                title={
+                                  isPurchased
+                                    ? isFav
+                                      ? `${w} ${n} · 즐겨찾기 (첫화면 기본 서버)`
+                                      : `${w} ${n} · 클릭: 노출/선택 · 더블클릭: 첫화면 즐겨찾기`
+                                    : `${w} ${n} · 3초간 길게 누르면 서버 추가권으로 구매(추가)`
+                                }
+                                onMouseDown={(e) => startServerHold(e, w, n)}
+                                onTouchStart={(e) => startServerHold(e, w, n)}
+                                onMouseLeave={() => {
+                                  if (holdTarget?.key === cellKey) cancelHold();
+                                }}
+                                onClick={() => handlePickServerNum(w, n)}
+                                onDoubleClick={(e) => {
+                                  e.preventDefault();
+                                  handleDoubleClickServer(w, n);
+                                }}
+                              >
+                                {holdPct > 0 && (
+                                  <span
+                                    className="server-hold-fill"
+                                    style={{ width: `${holdPct.toFixed(1)}%` }}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span className="server-matrix-btn-inner">
+                                  {isFav && (
+                                    <svg
+                                      className="fav-star-mini"
+                                      width="9"
+                                      height="9"
+                                      viewBox="0 0 24 24"
+                                      fill="#FACC15"
+                                      stroke="#CA8A04"
+                                      strokeWidth="1.6"
+                                      aria-hidden="true"
+                                    >
+                                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                    </svg>
+                                  )}
+                                  {shownEmblem && (
+                                    <span className="server-num-emblem">
+                                      <ServerEmblemIcon emblem={shownEmblem} size={11} />
+                                    </span>
+                                  )}
+                                  <span>{n}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="server-addon-box">
-            <div className="server-emblem-row">
-              <span className="field-label">{t.serverStatusSection}</span>
-              <div className="server-emblem-group">
-                {SERVER_EMBLEMS.map((em) => (
-                  <button
-                    key={em.id}
-                    type="button"
-                    className={`server-emblem-btn${emblem === em.id ? ' active' : ''}`}
-                    title={lang === 'en' ? em.labelEn : em.labelKo}
-                    onClick={() => handlePickEmblem(em.id)}
-                  >
-                    <ServerEmblemIcon emblem={em.id} size={17} />
-                    <span>{lang === 'en' ? em.labelEn : em.labelKo}</span>
-                  </button>
-                ))}
+            <div className="server-status-bar">
+              <div className="server-emblem-row">
+                <div className="server-status-head">
+                  <span className="field-label">{t.serverStatusSection}</span>
+                  <span className="server-hold-tip">
+                    {lang === 'en'
+                      ? 'Hold server # 3s to add · Dbl-click owned to favorite'
+                      : '미보유 서버 3초 길게 눌러 추가 · 보유 서버 더블클릭 시 즐겨찾기'}
+                  </span>
+                </div>
+                <div className="server-emblem-group">
+                  {SERVER_EMBLEMS.map((em) => (
+                    <button
+                      key={em.id}
+                      type="button"
+                      className={`server-emblem-btn${emblem === em.id ? ' active' : ''}`}
+                      title={lang === 'en' ? em.labelEn : em.labelKo}
+                      onClick={() => handlePickEmblem(em.id)}
+                    >
+                      <ServerEmblemIcon emblem={em.id} size={15} />
+                      <span>{lang === 'en' ? em.labelEn : em.labelKo}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="server-addon-actions">
-              <HoldWaterButton
-                as="button"
-                className="btn btn-extra-add"
-                durationMs={5000}
-                title={
-                  lang === 'en'
-                    ? 'Hold for 5 seconds to purchase/add server'
-                    : '5초간 클릭 유지 시 선택한 서버가 구매(추가)됩니다'
-                }
-                onComplete={handleAddExtra}
-              >
-                <span className="btn-extra-add-content">
-                  <ServerEmblemIcon emblem={emblem} size={15} />
-                  <span>
-                    {world} {num} · {t.addExtraServer}
-                  </span>
-                </span>
-              </HoldWaterButton>
-            </div>
-
-            {extraServers.length > 0 && (
+            {exposedServersList.length > 0 && (
               <div className="server-extra-list">
-                {extraServers.map((srv) => (
-                  <div
-                    key={srv.id}
-                    className={`server-extra-chip${activeServerId === srv.id ? ' active' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className="server-extra-select"
-                      onClick={() => {
-                        onSelectExtra?.(srv.id);
-                        onClose();
-                      }}
+                {exposedServersList.map((srv) => {
+                  const isFav = favoriteServerId === srv.id;
+                  const canHide = exposedServersList.length > 1;
+                  return (
+                    <div
+                      key={srv.id}
+                      className={`server-extra-chip${activeServerId === srv.id ? ' active' : ''}${isFav ? ' is-favorite' : ''}`}
                     >
-                      <ServerEmblemIcon emblem={srv.emblem} size={13} />
-                      <span>
-                        {srv.world} {srv.num}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="server-extra-del"
-                      aria-label={t.delete}
-                      onClick={() => onRemoveExtraServer?.(srv.id)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        type="button"
+                        className="server-extra-select"
+                        title={
+                          isFav
+                            ? `${srv.world} ${srv.num} · 즐겨찾기 (첫화면 기본 서버)`
+                            : `${srv.world} ${srv.num} · 클릭: 이동 · 더블클릭: 첫화면 즐겨찾기`
+                        }
+                        onClick={() => {
+                          if (srv.isPrimary) {
+                            onSelectPrimary?.(primaryServer);
+                          } else {
+                            onSelectExtra?.(srv.id);
+                          }
+                        }}
+                        onDoubleClick={(e) => {
+                          e.preventDefault();
+                          onSetFavoriteServer?.(srv.id);
+                        }}
+                      >
+                        {isFav && (
+                          <svg
+                            className="fav-star-icon"
+                            width="11"
+                            height="11"
+                            viewBox="0 0 24 24"
+                            fill="#FACC15"
+                            stroke="#CA8A04"
+                            strokeWidth="1.6"
+                            aria-hidden="true"
+                          >
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                          </svg>
+                        )}
+                        <ServerEmblemIcon emblem={srv.emblem || 'house'} size={13} />
+                        <span>
+                          {srv.world} {srv.num}
+                        </span>
+                      </button>
+                      {canHide && (
+                        <button
+                          type="button"
+                          className="server-extra-del"
+                          title={
+                            lang === 'en'
+                              ? 'Hide from schedule bar (DB kept)'
+                              : '스케줄 노출에서 숨기기 (스케줄 DB는 유지됨)'
+                          }
+                          aria-label={t.delete}
+                          onClick={() => onToggleExposeServer?.(srv.id, false)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
